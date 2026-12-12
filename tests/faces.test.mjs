@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync, existsSync } from 'node:fs';
 
-const FACES = ['sleeping', 'idle', 'listening', 'speaking', 'speaking-closed', 'surprised',
+const FACES = ['sleeping', 'idle', 'listening', 'speaking', 'speaking-base', 'surprised',
   'thinking', 'confused', 'bye', 'happy', 'excited'];
 
 for (const name of FACES) {

@@ -8,8 +8,8 @@ Kya karta hai (simple words mein):
      (wo brown outline ke andar band hain, border se jude nahi).
   2. Khaali jagah kaat-ta hai (crop), 360x360 canvas pe beech mein rakhta hai.
   3. WebP format mein save karta hai (PNG se ~20x chhota).
-  4. Speaking image se ek "mouth closed" copy banata hai — app dono ko
-     jaldi-jaldi badal ke mouth hilata hai.
+  4. Speaking image se mouth mita ke "speaking-base" banata hai — app uske upar
+     SVG mouth (4 shapes) lagati hai jo bolte waqt badalte hain.
   5. App icons (192, 512) banata hai.
 
 Chalane ka tarika:
@@ -75,18 +75,19 @@ def remove_black_background(img: Image.Image) -> Image.Image:
 
 
 def fit(img: Image.Image) -> Image.Image:
-    """Khaali hissa kaato, 360x360 square ke beech mein rakho."""
+    """Khaali hissa kaato, 360x360 square mein neeche-beech rakho."""
     bbox = img.getchannel("A").point(lambda a: 255 if a > 20 else 0).getbbox()
     img = img.crop(bbox)
     pad = int(max(img.size) * 0.04)
     side = max(img.size) + 2 * pad
     canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    canvas.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
+    # neeche align (pair stand pe tike), beech mein left-right
+    canvas.paste(img, ((side - img.width) // 2, side - img.height - pad))
     return canvas.resize((SIZE, SIZE), Image.LANCZOS)
 
 
-def close_mouth(img: Image.Image) -> Image.Image:
-    """Speaking face ka khula mouth band karo: lal hissa dhundo, cream se bharo, smile line kheecho."""
+def erase_mouth(img: Image.Image) -> Image.Image:
+    """Speaking face se mouth poori tarah mita do (cream se bhar do). App upar SVG mouth lagati hai."""
     out = img.copy()
     px = out.load()
     w, h = out.size
@@ -104,25 +105,24 @@ def close_mouth(img: Image.Image) -> Image.Image:
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
     print(f"  mouth box: x {x0}-{x1}, y {y0}-{y1}")
-    pad = 6                                           # mouth ki dark outline (~3-4 px) bhi dhak do
-    padx = 12                                         # mouth ke upar wale kone chaude hote hain
-    # face ka cream color: mouth ke bilkul left/right (same line) ka pixel
-    my = (y0 + y1) // 2
-    samples = [px[x, my][:3] for x in (x0 - padx - 3, x0 - padx - 5, x1 + padx + 3, x1 + padx + 5)]
-    cream = tuple(sorted(c[i] for c in samples)[len(samples) // 2] for i in range(3)) + (255,)
-    # patch 4x bada bana ke chhota karo = smooth kinare (anti-aliasing)
-    S = 4
-    big = Image.new("L", (w * S, h * S), 0)
-    ImageDraw.Draw(big).rounded_rectangle([(x0 - padx) * S, (y0 - pad - 1) * S, (x1 + padx) * S, (y1 + pad) * S],
-                                          radius=(x1 - x0) // 3 * S, fill=255)
-    mask = big.resize((w, h), Image.LANCZOS)
-    out.paste(Image.new("RGBA", out.size, cream), (0, 0), mask)
-    # chhoti cute smile (mouth ke upar wale hisse pe)
-    d = ImageDraw.Draw(out)
-    cx, cy = (x0 + x1) // 2, y0
-    sw = int((x1 - x0) * 0.55)
-    d.arc([cx - sw, cy - sw // 2, cx + sw, cy + sw // 2 + 2], start=15, end=165,
-          fill=(58, 30, 18, 255), width=max(2, (x1 - x0) // 9))
+    # Mouth ke aas-paas ke area mein har pixel dekho:
+    #   cream (face)  → rehne do
+    #   blush (gaal)  → rehne do
+    #   baaki sab (dark outline, lal andar, jeebh, kinaare ke mix pixels) → cream se badlo
+    # Isse poora mouth saaf mit jaata hai, koi tukda nahi bachta.
+    is_blush = lambda r, g, b: r > 225 and 140 < g < 215 and b < 215 and r - g > 25
+    X0, X1, Y0, Y1 = x0 - 16, x1 + 17, y0 - 10, y1 + 11
+    # face ka asli cream: isi area ke saaf (cream) pixels ka median → patch bilkul match karta hai
+    cream_pts = [px[x, y][:3] for y in range(Y0, Y1) for x in range(X0, X1) if min(px[x, y][:3]) >= 230]
+    cream = tuple(sorted(c[i] for c in cream_pts)[len(cream_pts) // 2] for i in range(3)) + (255,)
+    for y in range(Y0, Y1):
+        for x in range(X0, X1):
+            r, g, b, a = px[x, y]
+            inside = x0 - 2 <= x <= x1 + 2 and y0 - 2 <= y <= y1 + 2   # mouth ke andar = sab mitao (jeebh bhi)
+            if inside or (min(r, g, b) < 230 and not is_blush(r, g, b)):
+                px[x, y] = cream
+    # Mouth ka center + size (360px canvas mein) — style.css mein SVG mouth yahin lagta hai
+    print(f"  MOUTH center=({(x0 + x1) / 2:.1f}, {(y0 + y1) / 2:.1f}) width={x1 - x0 + 12} (canvas {w})")
     return out
 
 
@@ -149,9 +149,9 @@ def main(src_dir: str, out_dir: str) -> None:
         faces[state] = face
         face.save(out / f"{state}.webp", "WEBP", quality=QUALITY, method=6)
         print(f"{state:16} <- {fname:28} {(out / f'{state}.webp').stat().st_size // 1024} KB")
-    closed = close_mouth(faces["speaking"])
-    closed.save(out / "speaking-closed.webp", "WEBP", quality=QUALITY, method=6)
-    print(f"{'speaking-closed':16} <- (generated)")
+    base = erase_mouth(faces["speaking"])
+    base.save(out / "speaking-base.webp", "WEBP", quality=QUALITY, method=6)
+    print(f"{'speaking-base':16} <- (generated, mouth hata diya)")
     make_icon(faces["idle"], 192, out.parent / "icon-192.png")
     make_icon(faces["idle"], 512, out.parent / "icon-512.png")
     print("icons done")

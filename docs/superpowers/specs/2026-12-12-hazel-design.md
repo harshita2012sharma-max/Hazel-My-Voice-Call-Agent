@@ -147,6 +147,12 @@ Transitions: CSS fade + small bounce (≈250 ms), `prefers-reduced-motion` respe
 - Calling screen: phone-mockup UI built in HTML/CSS (no image).
 - `web/assets/source/` stays out of git; README tells forkers to add their own mascot images.
 
+### 7.6b Language + theme (Harshita, 2026-12-12)
+- On-screen UI text (labels, buttons, captions) in **English**.
+- **Hazel mirrors her language**: command in English → Hazel replies in English; in Hinglish → replies in Hinglish. `/parse` returns `lang: "en" | "hi"`; `lines.js` holds both versions of every line; speech voice switches en-IN / hi-IN. The phone call greeting follows the same language.
+- **Black background** theme with golden glow (light yellow/pink dropped).
+- Mouth: SVG overlay with 4 shapes drawn from her 7 reference frames (frames themselves are ~116 px, too small to use directly); flap 150–250 ms.
+
 ### 7.7 Voice (cute + easy to understand)
 - **On the call**: female Hindi neural voice in Twilio (candidates: Polly Kajal/Aditi, Google hi-IN neural/Chirp HD), slightly slower rate, short sentences, warm phrasing. In Step 2, generate 2–3 sample calls → Harshita picks.
 - **On the phone**: best available hi-IN `speechSynthesis` voice, pitch ≈1.2, rate ≈0.95 (cute but clear). Voice picker in settings.

@@ -4,7 +4,7 @@ import { startTalking, stopTalking, initTilt } from './mascot.js';
 
 preloadFaces();
 initTilt();
-setState('sleeping', { text: 'Mujhe tap karo ya "Hey Hazel" bolo' });
+setState('sleeping', { text: 'Tap me or say "Hey Hazel"' });
 
 // Sheets (list / settings) khol-band
 const open = (id) => { document.getElementById(id).hidden = false; };
@@ -25,7 +25,7 @@ if (new URLSearchParams(location.search).has('debug')) {
       stopTalking();
       setState(name, { text: `State: ${name}`, contact: 'Mummy' });
       if (name === 'speaking') setTimeout(startTalking, 150);
-      if (name === 'calling') setTimeout(() => setState('excited', { text: 'Yay! Message pahunch gaya.' }), 3000);
+      if (name === 'calling') setTimeout(() => setState('excited', { text: 'Yay! Message delivered.' }), 3000);
     };
     box.append(b);
   }

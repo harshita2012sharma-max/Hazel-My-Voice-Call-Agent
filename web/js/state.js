@@ -1,17 +1,17 @@
 // state.js — Hazel ka "mood" (state machine). Ek waqt pe ek hi state.
 // setState('listening') → face badlo + pill text + caption + animations (CSS body[data-state] se).
 
-export const FACES = ['sleeping', 'idle', 'listening', 'speaking', 'speaking-closed', 'surprised', 'thinking',
+export const FACES = ['sleeping', 'idle', 'listening', 'speaking', 'speaking-base', 'surprised', 'thinking',
   'confused', 'bye', 'happy', 'excited'];
 
 // state → { face image, pill pe kya likha ho }
 export const STATES = {
-  sleeping: { face: 'sleeping', label: 'So rahi hai' },
-  surprised: { face: 'surprised', label: 'Haan ji!' },
-  listening: { face: 'listening', label: 'Sun rahi hoon…' },
-  thinking: { face: 'thinking', label: 'Soch rahi hoon…' },
-  speaking: { face: 'speaking', label: 'Bol rahi hoon' },
-  idle: { face: 'idle', label: 'Jaagi hui' },
+  sleeping: { face: 'sleeping', label: 'Sleeping' },
+  surprised: { face: 'surprised', label: 'Yes?' },
+  listening: { face: 'listening', label: 'Listening…' },
+  thinking: { face: 'thinking', label: 'Thinking…' },
+  speaking: { face: 'speaking-base', label: 'Speaking' },   // bina mouth wala face + upar SVG mouth
+  idle: { face: 'idle', label: 'Awake' },
   happy: { face: 'happy', label: 'Done!' },
   confused: { face: 'confused', label: 'Hmm?' },
   calling: { face: 'speaking', label: 'Calling…' },
@@ -65,6 +65,7 @@ export function setState(name, opts = {}) {
     setTimeout(() => {
       d.face.src = faceUrl(s.face);
       d.face.dataset.face = s.face;
+      d.mascot.style.setProperty('--face', `url("${new URL(faceUrl(s.face), location.href).href}")`);
       d.mascot.classList.remove('swap', 'pop');
       void d.mascot.offsetWidth;          // animation dobara chalane ki trick
       d.mascot.classList.add('pop');
@@ -74,7 +75,7 @@ export function setState(name, opts = {}) {
   d.calling.hidden = name !== 'calling';
   if (name === 'calling') {
     d.callingName.textContent = opts.contact || '';
-    d.callingSub.textContent = opts.sub || 'Hazel message pahuncha rahi hai';
+    d.callingSub.textContent = opts.sub || 'Hazel is delivering your message';
   }
   document.dispatchEvent(new CustomEvent('hazel:state', { detail: { name } }));
 }
