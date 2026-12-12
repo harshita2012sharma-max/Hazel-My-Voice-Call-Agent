@@ -1,0 +1,5 @@
+[
+  { "name": "Mummy", "aliases": ["Maa", "Mom", "मम्मी", "मां"], "phone": "+919XXXXXXXXX" },
+  { "name": "Papa", "aliases": ["Dad", "पापा"], "phone": "+919XXXXXXXXX" },
+  { "name": "Didi", "aliases": ["Sister", "दीदी"], "phone": "+919XXXXXXXXX" }
+]

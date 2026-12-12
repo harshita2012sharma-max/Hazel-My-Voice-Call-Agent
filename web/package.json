@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Sirf itna batata hai ki web/js ki files ES modules hain (tests ke liye). App ko koi npm package nahi chahiye."
+}
