@@ -11,7 +11,8 @@ import { wake, isBusy, sleepText } from './brain.js';
 import { speak, getVoices } from './speak.js';
 import { startWakeLoop, stopWakeLoop, canListen } from './listen.js';
 import { startScheduler, renderCallList, onAfterScheduledCall } from './calls.js';
-import { initSettings, getSettings, getCalls } from './settings.js';
+import { initSettings, getSettings, getCalls, getContacts, setVerified, saveSettings } from './settings.js';
+import { health, ApiError } from './api.js';
 import { upcoming } from './scheduler.js';
 
 preloadFaces();
@@ -46,6 +47,36 @@ getVoices().then((voices) => initSettings({
   onHandsFreeChange: (on) => (on ? startHandsFree() : stopWakeLoop()),
 }));
 renderCallList();
+
+// --- "Check setup": PIN, Twilio, Gemini, verified numbers — sab ek tap mein ---
+document.getElementById('checkBtn').addEventListener('click', async () => {
+  const form = document.getElementById('settingsForm');
+  const pin = form.pin.value.trim();
+  if (/^\d{4,8}$/.test(pin)) saveSettings({ pin });
+  const ul = document.getElementById('checkList');
+  ul.hidden = false;
+  ul.innerHTML = '<li>Checking…</li>';
+  const row = (ok, text) => `<li class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${text}</li>`;
+  const rows = [row(navigator.onLine, navigator.onLine ? 'Internet' : 'No internet'),
+    row(canListen, canListen ? 'Microphone / speech (Chrome)' : 'This browser cannot listen — use Chrome')];
+  try {
+    const h = await health();
+    rows.push(row(true, 'PIN'));
+    rows.push(row(h.twilio.ok, h.twilio.ok ? 'Twilio login' : h.twilio.message));
+    rows.push(row(h.from.ok, h.from.ok ? 'Twilio number' : 'TWILIO_FROM_NUMBER missing'));
+    rows.push(row(h.gemini.ok, h.gemini.ok ? `Gemini (${(h.gemini.ms / 1000).toFixed(1)}s)` : h.gemini.message));
+    if (h.verified?.length) {
+      setVerified(h.verified);
+      const bad = getContacts().filter((c) => !h.verified.includes(c.phone));
+      rows.push(row(!bad.length, bad.length ? `Not verified in Twilio: ${bad.map((c) => c.name).join(', ')}` : 'All contacts verified in Twilio'));
+    }
+    if (!getContacts().length) rows.push(row(false, 'No contacts yet — add one below'));
+  } catch (e) {
+    const why = e instanceof ApiError ? { pin: 'Wrong PIN', setup: 'Enter your PIN first', net: 'No internet', timeout: 'Server too slow, try again' }[e.kind] || e.message : 'Check failed';
+    rows.push(row(false, why));
+  }
+  ul.innerHTML = rows.join('');
+});
 
 // --- Scheduled calls ---
 startScheduler({ isFree: () => !isBusy() });

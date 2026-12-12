@@ -26,7 +26,8 @@ export function renderContacts() {
   ul.innerHTML = list.length ? '' : '<li class="empty">No contacts yet. Add one below.</li>';
   list.forEach((c, i) => {
     const li = document.createElement('li');
-    li.innerHTML = `<span>${esc(c.name)}<small>${esc(c.phone)}${c.aliases?.length ? ' · ' + esc(c.aliases.join(', ')) : ''}</small></span>`;
+    const warn = isVerified(c.phone) ? '' : '<em class="warn">⚠ Not verified in Twilio — calls will fail</em>';
+    li.innerHTML = `<span>${esc(c.name)}<small>${esc(c.phone)}${c.aliases?.length ? ' · ' + esc(c.aliases.join(', ')) : ''}</small>${warn}</span>`;
     const del = document.createElement('button');
     del.className = 'x'; del.type = 'button'; del.textContent = '✕';
     del.setAttribute('aria-label', `Delete ${c.name}`);
@@ -131,3 +132,8 @@ export function initSettings({ voices = [], onTestVoice, onHandsFreeChange } = {
 
   renderContacts();
 }
+
+/** Contacts ke aage ⚠ jinka number Twilio trial mein verified nahi hai */
+let verifiedSet = null;
+export function setVerified(list) { verifiedSet = list ? new Set(list) : null; renderContacts(); }
+export const isVerified = (phone) => !verifiedSet || verifiedSet.size === 0 || verifiedSet.has(phone);

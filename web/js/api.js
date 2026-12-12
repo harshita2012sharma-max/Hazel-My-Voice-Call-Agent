@@ -43,3 +43,6 @@ export const placeCall = (to, message, lang) => post('call', { to, message, lang
 
 /** Call ka haal → { status, duration } */
 export const callStatus = (callSid) => post('status', { callSid });
+
+/** Setup check → { twilio, gemini, from, verified } */
+export const health = () => post('health', {}, { timeoutMs: 20000 });
