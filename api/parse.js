@@ -6,7 +6,7 @@
  * Yeh lautata hai:  { "intent": "schedule_call", "contact": "Mummy", "message": "khana bana lena",
  *                     "when": "2026-12-12T18:00:00+05:30", "phone": null, "lang": "hi" }
  *
- * Gemini ka jawab galat shape mein aaye to ek baar dobara try, phir error.
+ * Pehle tez model (flash-lite, 9 sec max), fail/slow ho to gemini-2.5-flash. Dono fail = 502.
  */
 import { guard, buildParsePrompt, validateParsed } from '../lib/hazel.js';
 
@@ -19,35 +19,38 @@ export default async function handler(req, res) {
   if (!transcript) return res.status(400).json({ error: 'input', message: 'Kuch suna nahi.' });
   if (!/\+05:30$/.test(nowIso)) return res.status(400).json({ error: 'input', message: 'nowIso galat hai.' });
 
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const request = {
-    contents: [{ role: 'user', parts: [{ text: buildParsePrompt({ transcript, nowIso, contactNames }) }] }],
-    // thinkingBudget 0 = Gemini seedha jawab de, "soche" nahi (2-3x tez). JSON nikaalne ke liye sochna zaroori nahi.
-    generationConfig: { temperature: 0, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } },
-  };
-
+  // Pehle tez model (flash-lite), atke to doosra. Har try max 9 sec.
+  const models = [...new Set([process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])];
+  const prompt = buildParsePrompt({ transcript, nowIso, contactNames });
   const started = Date.now();
   let lastError = 'unknown';
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (const model of models) {
+    const t0 = Date.now();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9000);
     try {
-      const r = await fetch(url, {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-        body: JSON.stringify(request),
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          // thinkingBudget 0 = seedha jawab, "sochna" band (bahut tez)
+          generationConfig: { temperature: 0, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } },
+        }),
+        signal: ctrl.signal,
       });
-      if (r.status === 429) { lastError = 'quota'; continue; }
-      if (!r.ok) { lastError = `gemini ${r.status}`; continue; }
+      if (!r.ok) { lastError = `${model} HTTP ${r.status}`; console.error('parse try', model, Date.now() - t0, 'ms', lastError); continue; }
       const data = await r.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const checked = validateParsed(JSON.parse(text));
-      if (checked.ok) {
-        console.log('parse ok', Date.now() - started, 'ms', checked.value.intent);
-        return res.status(200).json(checked.value);
-      }
+      console.log('parse try', model, Date.now() - t0, 'ms', checked.ok ? checked.value.intent : checked.error);
+      if (checked.ok) return res.status(200).json(checked.value);
       lastError = checked.error;
     } catch (err) {
-      lastError = err.message;
+      lastError = `${model} ${err.name === 'AbortError' ? 'timeout' : err.message}`;
+      console.error('parse try', model, Date.now() - t0, 'ms', lastError);
+    } finally {
+      clearTimeout(timer);
     }
   }
   console.error('parse failed', Date.now() - started, 'ms', lastError);

@@ -36,7 +36,7 @@ async function post(path, body, { timeoutMs = 20000 } = {}) {
 }
 
 /** Baat samjho → { intent, contact, message, when, phone, lang } */
-export const parse = (transcript, nowIso, contactNames) => post('parse', { transcript, nowIso, contactNames }, { timeoutMs: 25000 });
+export const parse = (transcript, nowIso, contactNames) => post('parse', { transcript, nowIso, contactNames }, { timeoutMs: 22000 });
 
 /** Call lagao → { callSid } */
 export const placeCall = (to, message, lang) => post('call', { to, message, lang });

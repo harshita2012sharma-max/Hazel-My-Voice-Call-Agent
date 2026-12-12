@@ -70,7 +70,7 @@ npx vercel@latest
    | `TWILIO_API_SECRET` | Secret from step A |
    | `TWILIO_FROM_NUMBER` | `+17372508034` (your trial number) |
    | `GEMINI_API_KEY` | key from Google AI Studio |
-   | `GEMINI_MODEL` | `gemini-flash-latest` |
+   | `GEMINI_MODEL` | optional, default `gemini-2.5-flash-lite` (fast) |
    | `HAZEL_PIN` | your secret PIN (4–6 digits) |
    | `HAZEL_VOICE` | `Polly.Kajal-Neural` |
    | `OWNER_NAME` | `Harshita` |
