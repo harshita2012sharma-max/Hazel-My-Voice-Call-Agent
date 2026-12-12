@@ -26,6 +26,7 @@ export default async function handler(req, res) {
     });
     return res.status(200).json({ callSid });
   } catch (err) {
-    return res.status(502).json({ error: 'twilio', code: err.code, message: explainTwilioError(err.code) });
+    console.error('twilio error', err.code, err.message);
+    return res.status(502).json({ error: 'twilio', code: err.code, message: explainTwilioError(err.code), detail: err.message });
   }
 }

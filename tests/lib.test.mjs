@@ -95,7 +95,7 @@ test('twilioCreateCall: posts form with basic auth, returns sid', async () => {
 });
 
 test('twilioCreateCall: error carries Twilio code', async () => {
-  const fetchImpl = async () => ({ ok: false, status: 400, json: async () => ({ code: 21219, message: 'unverified' }) });
+  const fetchImpl = async () => ({ ok: false, status: 400, text: async () => JSON.stringify({ code: 21219, message: 'unverified' }) });
   await assert.rejects(lib.twilioCreateCall({ sid: 'A', token: 't', from: 'f', to: 't', twiml: 'x', fetchImpl }), (e) => e.code === 21219);
 });
 
@@ -116,4 +116,10 @@ test('twilioCreateCall: API key user in auth, account SID in URL', async () => {
   await lib.twilioCreateCall({ sid: 'AC1', user: 'SK1', token: 'sec', from: 'f', to: 't', twiml: 'x', fetchImpl });
   assert.match(seen.url, /Accounts\/AC1\/Calls\.json$/);
   assert.equal(seen.opts.headers.Authorization, 'Basic ' + Buffer.from('SK1:sec').toString('base64'));
+});
+
+test('twilioCreateCall: non-JSON error keeps raw text', async () => {
+  const fetchImpl = async () => ({ ok: false, status: 400, text: async () => 'Bad things' });
+  await assert.rejects(lib.twilioCreateCall({ sid: 'A', token: 't', from: 'f', to: 't', twiml: 'x', fetchImpl }),
+    (e) => e.code === 400 && /Bad things/.test(e.message));
 });

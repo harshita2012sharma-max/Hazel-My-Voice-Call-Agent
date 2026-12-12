@@ -18,7 +18,7 @@ beforeEach(() => {
   globalThis.fetch = async (url, opts = {}) => {
     calls.push({ url, opts });
     const form = new URLSearchParams(opts.body || '');
-    if (form.get('To') === '+910000000000') return { ok: false, status: 400, json: async () => ({ code: 21219 }) };
+    if (form.get('To') === '+910000000000') return { ok: false, status: 400, text: async () => JSON.stringify({ code: 21219, message: 'not verified' }) };
     if (opts.method === 'POST') return { ok: true, json: async () => ({ sid: 'CA' + 'a'.repeat(32) }) };
     return { ok: true, json: async () => ({ status: 'completed', duration: '21' }) };
   };
