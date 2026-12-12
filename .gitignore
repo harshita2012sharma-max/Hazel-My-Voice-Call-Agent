@@ -1,0 +1,15 @@
+# Secrets — kabhi commit mat karna
+.env
+contacts.json
+
+# Personal mascot art (apni images yahan daalo, public repo mein nahi jaati)
+web/assets/source/
+
+# Picovoice wake-word files (har user apni khud banata hai)
+web/assets/wake/*.ppn
+web/assets/wake/*.pv
+
+# Tooling scratch
+.superpowers/
+__pycache__/
+node_modules/
