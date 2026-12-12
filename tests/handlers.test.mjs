@@ -1,71 +1,68 @@
-// Twilio Functions handlers ko nakli (mock) Twilio ke saath chala ke check karo.
-import { test } from 'node:test';
+// Vercel API handlers ko nakli (mock) request/response + nakli fetch ke saath chala ke check karo.
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import call from '../api/call.js';
+import status from '../api/status.js';
 
-const require = createRequire(import.meta.url);
-const libPath = fileURLToPath(new URL('../functions/hazel-lib.private.js', import.meta.url));
-
-class FakeResponse {
-  constructor() { this.headers = {}; this.status = 200; this.body = null; }
-  appendHeader(k, v) { this.headers[k] = v; }
-  setStatusCode(s) { this.status = s; }
-  setBody(b) { this.body = b; }
-}
-globalThis.Twilio = { Response: FakeResponse };
-globalThis.Runtime = { getFunctions: () => ({ 'hazel-lib': { path: libPath } }) };
-
-const call = require('../functions/call.js');
-const status = require('../functions/status.js');
-
-function ctx(created) {
-  return {
-    HAZEL_PIN: '4321', ALLOWED_ORIGIN: 'https://me.github.io', TWILIO_FROM_NUMBER: '+15550001111',
-    getTwilioClient: () => {
-      const calls = (sid) => ({ fetch: async () => ({ status: 'completed', duration: '21', sid }) });
-      calls.create = async (opts) => { created.push(opts); if (opts.to === '+910000000000') { const e = new Error('x'); e.code = 21219; throw e; } return { sid: 'CA' + 'a'.repeat(32) }; };
-      return { calls };
-    },
+const fakeRes = () => {
+  const r = { code: 200, body: null };
+  r.status = (c) => { r.code = c; return r; };
+  r.json = (b) => { r.body = b; return r; };
+  return r;
+};
+const req = (pin, body, method = 'POST') => ({ method, headers: pin ? { 'x-hazel-pin': pin } : {}, body });
+let calls;
+beforeEach(() => {
+  Object.assign(process.env, { HAZEL_PIN: '4321', TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'tok', TWILIO_FROM_NUMBER: '+15550001111' });
+  calls = [];
+  globalThis.fetch = async (url, opts = {}) => {
+    calls.push({ url, opts });
+    const form = new URLSearchParams(opts.body || '');
+    if (form.get('To') === '+910000000000') return { ok: false, status: 400, json: async () => ({ code: 21219 }) };
+    if (opts.method === 'POST') return { ok: true, json: async () => ({ sid: 'CA' + 'a'.repeat(32) }) };
+    return { ok: true, json: async () => ({ status: 'completed', duration: '21' }) };
   };
-}
-const run = (fn, context, event) => new Promise((resolve) => fn.handler(context, event, (err, res) => resolve(res)));
-const req = (pin, method = 'POST') => ({ method, headers: pin ? { 'x-hazel-pin': pin } : {} });
-
-test('OPTIONS preflight → 204 with CORS, no PIN needed', async () => {
-  const res = await run(call, ctx([]), { request: req(null, 'OPTIONS') });
-  assert.equal(res.status, 204);
-  assert.equal(res.headers['Access-Control-Allow-Origin'], 'https://me.github.io');
 });
 
-test('wrong PIN → 401, no call placed', async () => {
-  const created = [];
-  const res = await run(call, ctx(created), { request: req('0000'), to: '+919876543210', message: 'hi' });
-  assert.equal(res.status, 401);
-  assert.equal(created.length, 0);
+test('GET → 405', async () => {
+  const res = fakeRes(); await call(req('4321', {}, 'GET'), res);
+  assert.equal(res.code, 405);
 });
 
-test('good call → 200 callSid, TwiML has message', async () => {
-  const created = [];
-  const res = await run(call, ctx(created), { request: req('4321'), to: '+919876543210', message: 'khana bana lena' });
-  assert.equal(res.status, 200);
+test('wrong PIN → 401, no Twilio call', async () => {
+  const res = fakeRes(); await call(req('0000', { to: '+919876543210', message: 'hi' }), res);
+  assert.equal(res.code, 401);
+  assert.equal(calls.length, 0);
+});
+
+test('good call → 200 callSid, TwiML has message, Hinglish default', async () => {
+  const res = fakeRes(); await call(req('4321', { to: '+919876543210', message: 'khana bana lena' }), res);
+  assert.equal(res.code, 200);
   assert.match(res.body.callSid, /^CA/);
-  assert.match(created[0].twiml, /khana bana lena/);
-  assert.equal(created[0].from, '+15550001111');
+  const form = new URLSearchParams(calls[0].opts.body);
+  assert.match(form.get('Twiml'), /khana bana lena/);
+  assert.match(form.get('Twiml'), /Namaste/);
+  assert.equal(form.get('From'), '+15550001111');
+});
+
+test('lang=en → English greeting', async () => {
+  const res = fakeRes(); await call(req('4321', { to: '+919876543210', message: 'I am late', lang: 'en' }), res);
+  assert.match(new URLSearchParams(calls[0].opts.body).get('Twiml'), /Hello! I am Hazel/);
 });
 
 test('bad number / empty message → 400', async () => {
-  assert.equal((await run(call, ctx([]), { request: req('4321'), to: '98765', message: 'hi' })).status, 400);
-  assert.equal((await run(call, ctx([]), { request: req('4321'), to: '+919876543210', message: '  ' })).status, 400);
+  const a = fakeRes(); await call(req('4321', { to: '98765', message: 'hi' }), a);
+  const b = fakeRes(); await call(req('4321', { to: '+919876543210', message: '  ' }), b);
+  assert.equal(a.code, 400); assert.equal(b.code, 400);
 });
 
-test('Twilio error → 502 with Hinglish reason', async () => {
-  const res = await run(call, ctx([]), { request: req('4321'), to: '+910000000000', message: 'hi' });
-  assert.equal(res.status, 502);
+test('Twilio error → 502 with plain reason', async () => {
+  const res = fakeRes(); await call(req('4321', { to: '+910000000000', message: 'hi' }), res);
+  assert.equal(res.code, 502);
   assert.match(res.body.message, /verify/);
 });
 
 test('status → status + numeric duration', async () => {
-  const res = await run(status, ctx([]), { request: req('4321'), callSid: 'CA' + 'b'.repeat(32) });
+  const res = fakeRes(); await status(req('4321', { callSid: 'CA' + 'b'.repeat(32) }), res);
   assert.deepEqual(res.body, { status: 'completed', duration: 21 });
 });

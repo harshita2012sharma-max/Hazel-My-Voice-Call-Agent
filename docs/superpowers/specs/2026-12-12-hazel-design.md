@@ -147,6 +147,9 @@ Transitions: CSS fade + small bounce (≈250 ms), `prefers-reduced-motion` respe
 - Calling screen: phone-mockup UI built in HTML/CSS (no image).
 - `web/assets/source/` stays out of git; README tells forkers to add their own mascot images.
 
+### 7.0 Hosting change (2026-12-12)
+Twilio "Limited trial" locks Twilio Functions. Server code moved to **Vercel serverless functions** (`api/call`, `api/status`, `api/parse`, helpers in `lib/hazel.js`, Twilio REST via `fetch`, no SDK). Vercel also hosts `web/` (replaces GitHub Pages). Same origin, so no CORS. Secrets in Vercel env vars: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `HAZEL_PIN`, `HAZEL_VOICE`, `OWNER_NAME`. Trial = 75 free voice minutes, 30 days, up to 5 verified testers in India.
+
 ### 7.6b Language + theme (Harshita, 2026-12-12)
 - On-screen UI text (labels, buttons, captions) in **English**.
 - **Hazel mirrors her language**: command in English → Hazel replies in English; in Hinglish → replies in Hinglish. `/parse` returns `lang: "en" | "hi"`; `lines.js` holds both versions of every line; speech voice switches en-IN / hi-IN. The phone call greeting follows the same language.

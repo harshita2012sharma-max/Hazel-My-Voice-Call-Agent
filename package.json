@@ -1,0 +1,11 @@
+{
+  "name": "hazel",
+  "private": true,
+  "type": "module",
+  "description": "Hazel — cute Hinglish/English AI calling assistant (personal PWA + Vercel functions)",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

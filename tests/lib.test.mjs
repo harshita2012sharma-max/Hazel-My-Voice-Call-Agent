@@ -1,10 +1,7 @@
-// Tests for functions/hazel-lib.private.js (Twilio Functions ke pure helpers)
+// Tests for lib/hazel.js (server helpers)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-const lib = require('../functions/hazel-lib.private.js');
+import * as lib from '../lib/hazel.js';
 
 test('checkPin: sahi PIN pass, galat/missing/empty-env fail', () => {
   assert.equal(lib.checkPin({ 'x-hazel-pin': '4321' }, '4321'), true);
@@ -47,7 +44,7 @@ test('validateParsed: rejects bad intent, long message, when without offset', ()
 
 test('validateParsed: missing optional fields become null', () => {
   const r = lib.validateParsed({ intent: 'list_calls' });
-  assert.deepEqual(r.value, { intent: 'list_calls', contact: null, message: null, when: null, phone: null });
+  assert.deepEqual(r.value, { intent: 'list_calls', contact: null, message: null, when: null, phone: null, lang: 'hi' });
 });
 
 test('buildParsePrompt: includes transcript, time, contacts and rules', () => {
@@ -65,4 +62,44 @@ test('explainTwilioError: known + default', () => {
   assert.match(lib.explainTwilioError(21215), /India/);
   assert.match(lib.explainTwilioError(21211), /number/i);
   assert.match(lib.explainTwilioError(99999), /99999/);
+});
+
+test('buildCallTwiml: English when lang=en', () => {
+  const xml = lib.buildCallTwiml('I will be late', { owner: 'Harshita', voice: 'Polly.Kajal-Neural', lang: 'en' });
+  assert.match(xml, /Hello! I am Hazel, Harshita's AI assistant\. Harshita has a message for you: I will be late\./);
+  assert.match(xml, /language="en-IN"/);
+  assert.doesNotMatch(xml, /Namaste/);
+});
+
+test('validateParsed: lang en kept, anything else → hi', () => {
+  assert.equal(lib.validateParsed({ intent: 'bye', lang: 'en' }).value.lang, 'en');
+  assert.equal(lib.validateParsed({ intent: 'bye', lang: 'fr' }).value.lang, 'hi');
+});
+
+test('buildParsePrompt: has English examples + lang rule', () => {
+  const p = lib.buildParsePrompt({ transcript: 'x', nowIso: '2026-12-12T15:00:00+05:30', contactNames: [] });
+  assert.match(p, /Call Mom at 6 pm/);
+  assert.match(p, /"lang": "en" if she spoke in English/);
+});
+
+test('twilioCreateCall: posts form with basic auth, returns sid', async () => {
+  let seen;
+  const fetchImpl = async (url, opts) => { seen = { url, opts }; return { ok: true, json: async () => ({ sid: 'CA123' }) }; };
+  const sid = await lib.twilioCreateCall({ sid: 'AC1', token: 'tok', from: '+1555', to: '+919876543210', twiml: '<Response/>', fetchImpl });
+  assert.equal(sid, 'CA123');
+  assert.equal(seen.url, 'https://api.twilio.com/2010-04-01/Accounts/AC1/Calls.json');
+  assert.equal(seen.opts.headers.Authorization, 'Basic ' + Buffer.from('AC1:tok').toString('base64'));
+  const form = new URLSearchParams(seen.opts.body);
+  assert.equal(form.get('To'), '+919876543210');
+  assert.equal(form.get('Twiml'), '<Response/>');
+});
+
+test('twilioCreateCall: error carries Twilio code', async () => {
+  const fetchImpl = async () => ({ ok: false, status: 400, json: async () => ({ code: 21219, message: 'unverified' }) });
+  await assert.rejects(lib.twilioCreateCall({ sid: 'A', token: 't', from: 'f', to: 't', twiml: 'x', fetchImpl }), (e) => e.code === 21219);
+});
+
+test('twilioFetchCall: status + numeric duration', async () => {
+  const fetchImpl = async () => ({ ok: true, json: async () => ({ status: 'completed', duration: '21' }) });
+  assert.deepEqual(await lib.twilioFetchCall({ sid: 'A', token: 't', callSid: 'CA1', fetchImpl }), { status: 'completed', duration: 21 });
 });

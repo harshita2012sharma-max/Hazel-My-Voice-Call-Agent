@@ -1,92 +1,109 @@
-# Step 2 — Pehli test call 📞
+# Step 2: First test call through Vercel 📞
 
-Goal: laptop se ek command chalao → **tumhara phone bajega** → Hazel ki awaaz message bolegi.
+Goal: run one command on the laptop, your phone rings, and Hazel speaks the message.
 
-## Yeh kaise kaam karta hai
+> Why Vercel? The Twilio free "Limited trial" locks Twilio Functions. Vercel (Hobby plan) is free and needs no card. It hosts the Hazel app **and** the small secret-keeping server code in one place, and gives a free HTTPS link that you will later install on your phone.
+
+## How a call happens
 
 ```mermaid
 sequenceDiagram
-  participant L as Laptop (PowerShell)
-  participant F as Twilio Function /call
-  participant T as Twilio Voice
-  participant P as Tumhara phone
-  L->>F: POST {to, message} + PIN
-  F->>F: checkPin() — PIN sahi?
-  F->>F: buildCallTwiml() — script banao
-  F->>T: calls.create(to, from, twiml)
-  T-->>F: callSid (call ka ID)
-  F-->>L: { callSid }
-  T->>P: 📞 Ring!
-  P->>T: Call uthaya (trial: koi button dabao)
-  T->>P: 🔊 "Namaste! Main Hazel hoon..."
+  participant L as Laptop / Hazel app
+  participant V as Vercel /api/call
+  participant T as Twilio servers
+  participant P as Your phone
+  L->>V: POST {to, message, lang} + PIN
+  V->>V: guard(): POST only, PIN check
+  V->>V: buildCallTwiml(): call script
+  V->>T: twilioCreateCall() (Twilio REST API)
+  T-->>V: callSid
+  V-->>L: { callSid }
+  T->>P: 📞 Ring (from your +1 trial number)
+  P->>T: Pick up (trial: press any key)
+  T->>P: 🔊 Text-to-speech voice reads the script
 ```
 
-## Code samjho (functions/ folder)
+**Who speaks?** Twilio does. The script (TwiML) has `<Say voice="Polly.Kajal-Neural">…</Say>`. Twilio converts that text into a natural female Indian voice (Amazon Polly "Kajal") live on the call. No recording is needed.
 
-| File | Kya karti hai |
+## Code map
+
+| File | Job |
 |---|---|
-| `hazel-lib.private.js` | Helpers. `checkPin` (sirf tum), `escapeXml` (message safe), `buildCallTwiml` (call ki script), `validateParsed` (AI ka jawab check), `buildParsePrompt` (AI ko instructions + 24 examples), `explainTwilioError` (error → Hinglish), `begin` (har request ka common start: CORS + PIN) |
-| `call.js` | Input check → `buildCallTwiml` → `calls.create` → `callSid` wapas |
-| `status.js` | `callSid` se poochta hai: ring ho raha / utha liya / nahi uthaya |
-| `parse.js` | Tumhari baat Gemini ko bhejta hai, JSON wapas, check karke app ko deta hai (galat aaye to 1 retry) |
+| `lib/hazel.js` | Helpers: `checkPin`, `buildCallTwiml` (Hinglish or English script), `buildParsePrompt` (30 examples for Gemini), `validateParsed`, `explainTwilioError`, `twilioCreateCall` / `twilioFetchCall` (talk to Twilio with plain `fetch`, no SDK), `guard` (POST + PIN gate) |
+| `api/call.js` | Validate input, build script, place call, return `callSid` |
+| `api/status.js` | Ask Twilio whether the call is ringing, answered or missed |
+| `api/parse.js` | Send your words to Gemini, check the JSON, return who/what/when/lang |
+| `vercel.json` | Serve the `web/` folder as the website, `api/` as server functions |
 
-**TwiML kya hai?** Twilio ki chhoti script (XML). `<Say>` = bolo, `<Pause>` = ruko. Call uthte hi Twilio isse padhta hai.
+## A. Get your Twilio Account SID + Auth Token
 
-## Setup (Twilio console mein, ~10 min)
+1. Twilio console Home → **API keys & auth tokens**.
+2. Copy **Account SID** (`AC…`) and **Auth Token** (click to reveal). Keep both in Notepad. **Never share the Auth Token**: it works like a password.
 
-1. Console → **Functions and Assets → Services → Create Service** → naam `hazel` → Next.
-2. **Add + → Add Function** — chaar functions banao. Har ek mein repo ki file ka poora code paste karo:
+## B. Deploy to Vercel (one time, ~5 min)
 
-   | Path | File | Visibility |
-   |---|---|---|
-   | `/hazel-lib` | `functions/hazel-lib.private.js` | **Private** |
-   | `/call` | `functions/call.js` | **Public** |
-   | `/status` | `functions/status.js` | **Public** |
-   | `/parse` | `functions/parse.js` | **Public** |
+1. Sign up at https://vercel.com/signup → **Hobby** (free).
+2. Open PowerShell in the Hazel folder and run:
 
-   (Visibility path ke paas wale dropdown se badlo. Har file ke baad **Save**.)
-3. Left side **Environment Variables** → add karo:
+```powershell
+cd "C:\Users\HARSHITA\OneDrive\Documents\Desktop\Hazel"
+```
+
+```powershell
+npx vercel@latest
+```
+
+   - "Set up and deploy?" → **Y**
+   - Log in (a browser window opens) → continue
+   - "Link to existing project?" → **N**
+   - Project name → `hazel`
+   - "In which directory is your code located?" → `./` (press Enter)
+   - Any "Modify settings?" → **N**
+
+3. Vercel dashboard → project **hazel** → **Settings → Environment Variables**. Add these (Environment: **Production + Preview**):
 
    | Key | Value |
    |---|---|
-   | `HAZEL_PIN` | apna secret PIN, jaise `7392` (kisi ko mat batana) |
-   | `TWILIO_FROM_NUMBER` | Twilio wala US number, jaise `+1415…` |
-   | `GEMINI_API_KEY` | Gemini key |
+   | `TWILIO_ACCOUNT_SID` | AC… from step A |
+   | `TWILIO_AUTH_TOKEN` | Auth Token from step A |
+   | `TWILIO_FROM_NUMBER` | `+17372508034` (your trial number) |
+   | `GEMINI_API_KEY` | key from Google AI Studio |
    | `GEMINI_MODEL` | `gemini-2.5-flash` |
+   | `HAZEL_PIN` | your secret PIN (4–6 digits) |
    | `HAZEL_VOICE` | `Polly.Kajal-Neural` |
    | `OWNER_NAME` | `Harshita` |
-   | `ALLOWED_ORIGIN` | abhi `*` (Step 7 mein GitHub wala address) |
 
-   "Add my Twilio Credentials to ENV" wala box **ticked** rehne do.
-4. Neeche **Deploy All** → hara ✓ aane do.
-5. `/call` function pe **Copy URL** → kuch aisa: `https://hazel-1234.twil.io/call`
-
-## Test call (laptop PowerShell)
-
-`<…>` wali jagah apni values daalo. `to` mein **apna** number (+91…):
+4. Deploy for real (env vars apply on a new deploy):
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri "https://<tumhara-service>.twil.io/call" -Headers @{ "x-hazel-pin" = "<PIN>" } -ContentType "application/json" -Body '{"to":"+91<tumhara-number>","message":"Ye Hazel ka pehla test call hai, sab badhiya chal raha hai"}'
+npx vercel@latest --prod
 ```
 
-Expected: `callSid : CA…` print hoga, aur ~5 sec mein phone bajega. Trial mein pehle English notice → **koi bhi button dabao** → Hazel bolegi.
+   It prints a link like `https://hazel-xxxx.vercel.app`. Save it.
 
-## Awaaz chuno (cute + saaf)
+## C. Test call
 
-Environment Variables mein `HAZEL_VOICE` badlo → **Deploy All** → test call dobara. Ye try karo:
+Replace the link, PIN and your number (+91…), then run:
 
-1. `Polly.Kajal-Neural` (soft, natural)
-2. `Polly.Aditi` (thodi robotic par saaf)
-3. `Google.hi-IN-Neural2-A`
+```powershell
+Invoke-RestMethod -Method Post -Uri "https://hazel-xxxx.vercel.app/api/call" -Headers @{ "x-hazel-pin" = "1234" } -ContentType "application/json" -Body '{"to":"+91XXXXXXXXXX","message":"Ye Hazel ka pehla test call hai"}'
+```
 
-Jo pasand aaye wahi rakho. Mujhe batao kaunsi.
+Expected: `callSid : CA…`, then your phone rings in ~5 s. Pick up → Twilio trial notice → **press any key** → Hazel speaks.
 
-## Galti ho to
+English test: add `"lang":"en"` and an English message in the body.
 
-| Dikha | Matlab / fix |
+## Pick a voice
+
+Change `HAZEL_VOICE` in Vercel → run `npx vercel@latest --prod` again → repeat the test. Try:
+`Polly.Kajal-Neural` · `Polly.Aditi` · `Google.hi-IN-Neural2-A`
+
+## If something fails
+
+| You see | Meaning / fix |
 |---|---|
-| `401` / "PIN galat hai" | Header ka PIN aur `HAZEL_PIN` same karo |
-| "verify nahi hai" | Number Verified Caller IDs mein add karo |
-| "permission off" | Geo permissions mein India tick |
-| `400` "Phone number galat" | `+91` ke saath 10 digit |
-| Call aayi par awaaz nahi | Trial notice ke baad button dabaya? |
+| `401` "Wrong PIN" | Header PIN ≠ `HAZEL_PIN`, or you forgot `--prod` deploy after adding env vars |
+| "verify" in message | Number not a verified tester in Twilio (add it under "Try out Voice → To → Add a verified tester") |
+| "permission off" | Twilio Voice Geo permissions → tick India |
+| `20003` | Wrong Account SID / Auth Token |
+| `404` | Wrong link, or `/api/call` missing in URL |

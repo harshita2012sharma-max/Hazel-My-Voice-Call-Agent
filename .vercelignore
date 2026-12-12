@@ -1,0 +1,9 @@
+# Vercel pe upload NAHI karna (private ya bekaar)
+web/assets/source
+tests
+tools
+docs
+.superpowers
+.claude
+contacts.json
+.env
