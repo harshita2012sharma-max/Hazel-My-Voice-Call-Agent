@@ -9,3 +9,5 @@ contacts.json
 .env
 desktop.ini
 **/desktop.ini
+.env*
+.vercel

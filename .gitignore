@@ -14,3 +14,6 @@ web/assets/wake/*.pv
 __pycache__/
 node_modules/
 desktop.ini
+
+.vercel
+.env*
