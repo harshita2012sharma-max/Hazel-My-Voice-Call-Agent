@@ -13,3 +13,4 @@ web/assets/wake/*.pv
 .superpowers/
 __pycache__/
 node_modules/
+desktop.ini
