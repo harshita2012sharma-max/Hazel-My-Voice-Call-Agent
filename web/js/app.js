@@ -34,6 +34,8 @@ const showType = (on) => {
   if (on) typeInput.focus();
 };
 typeBtn.addEventListener('click', () => showType(typeForm.hidden));
+// Mic fail ho to brain.js type box khulwata hai
+document.addEventListener('hazel:type', () => showType(true));
 typeForm.addEventListener('submit', (e) => {
   e.preventDefault();
   submitTyped(typeInput.value);

@@ -51,12 +51,12 @@ async function hear() {
     const text = await Promise.race([typed, spoken]);
     return text;
   } catch (e) {
-    if (e instanceof ListenError && e.kind === 'mic') { await say(T().micBlocked, 'sad'); throw e; }
-    if (e instanceof ListenError && e.kind === 'net') { await say(navigator.onLine ? T().speechNet : T().noNet, 'sad'); throw e; }
-    if (e instanceof ListenError && e.kind === 'unsupported') {
-      // Mic nahi hai → sirf typing se chalao
-      setState('listening', { text: 'Type your answer below…' });
-      return typed;
+    // Mic / speech service nahi chala → session khatam mat karo, type box khol do aur typed jawab ka intezaar karo
+    if (e instanceof ListenError) {
+      const why = e.kind === 'mic' ? T().micBlocked : e.kind === 'net' ? (navigator.onLine ? T().speechNet : T().noNet) : '';
+      setState('listening', { text: `${why} ⌨️ Type below…`.trim() });
+      document.dispatchEvent(new CustomEvent('hazel:type'));
+      return await typed;   // await zaroori: warna finally pehle chalke typedResolve hata deta
     }
     return '';
   } finally {
