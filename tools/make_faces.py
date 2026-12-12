@@ -74,6 +74,40 @@ def remove_black_background(img: Image.Image) -> Image.Image:
     return img
 
 
+# In faces se alag-thalag tukde (Zzz, sparkles) hata do — app unhe alag 3D mein udaati hai
+ONLY_BODY = {"sleeping"}
+
+
+def keep_largest(img: Image.Image) -> Image.Image:
+    """Sirf sabse bada juda hua hissa (Hazel ka body) rakho, baaki chhote tukde transparent."""
+    w, h = img.size
+    a = img.getchannel("A").point(lambda v: 255 if v > 40 else 0).load()
+    seen = bytearray(w * h)
+    best = []
+    for y0 in range(h):
+        for x0 in range(w):
+            if a[x0, y0] and not seen[y0 * w + x0]:
+                comp, stack = [], [(x0, y0)]
+                seen[y0 * w + x0] = 1
+                while stack:
+                    x, y = stack.pop()
+                    comp.append((x, y))
+                    for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if 0 <= nx < w and 0 <= ny < h and a[nx, ny] and not seen[ny * w + nx]:
+                            seen[ny * w + nx] = 1
+                            stack.append((nx, ny))
+                if len(comp) > len(best):
+                    best = comp
+    keep = Image.new("L", (w, h), 0)
+    kp = keep.load()
+    for x, y in best:
+        kp[x, y] = 255
+    keep = keep.filter(ImageFilter.MaxFilter(5))      # kinare ki halki chamak bhi bache
+    out = img.copy()
+    out.putalpha(Image.composite(img.getchannel("A"), Image.new("L", (w, h), 0), keep))
+    return out
+
+
 def fit(img: Image.Image) -> Image.Image:
     """Khaali hissa kaato, 360x360 square mein neeche-beech rakho."""
     bbox = img.getchannel("A").point(lambda a: 255 if a > 20 else 0).getbbox()
@@ -145,7 +179,10 @@ def main(src_dir: str, out_dir: str) -> None:
         path = src / fname
         if not path.exists():
             sys.exit(f"Missing image: {path}")
-        face = fit(remove_black_background(Image.open(path)))
+        clean = remove_black_background(Image.open(path))
+        if state in ONLY_BODY:
+            clean = keep_largest(clean)
+        face = fit(clean)
         faces[state] = face
         face.save(out / f"{state}.webp", "WEBP", quality=QUALITY, method=6)
         print(f"{state:16} <- {fname:28} {(out / f'{state}.webp').stat().st_size // 1024} KB")
