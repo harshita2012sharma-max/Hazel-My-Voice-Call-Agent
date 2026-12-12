@@ -19,3 +19,9 @@ for (const size of [192, 512]) {
     assert.ok(existsSync(new URL(`../web/assets/icon-${size}.png`, import.meta.url)));
   });
 }
+
+test('every STATE uses a face that exists', async () => {
+  const { STATES, FACES } = await import('../web/js/state.js');
+  assert.equal(Object.keys(STATES).length, 12);
+  for (const [name, s] of Object.entries(STATES)) assert.ok(FACES.includes(s.face), `${name} → ${s.face}`);
+});
