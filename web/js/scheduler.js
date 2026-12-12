@@ -13,8 +13,8 @@ const t = (iso) => new Date(iso).getTime();
 const makeId = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
 /** Nayi call banao (contact object se) */
-export function newCall({ contact, message, when, retryDone = false }) {
-  return { id: makeId(), contactName: contact.name, phone: contact.phone, message, when, status: 'pending',
+export function newCall({ contact, message, when, retryDone = false, lang = 'hi' }) {
+  return { id: makeId(), contactName: contact.name, phone: contact.phone, message, when, lang, status: 'pending',
     retryDone, callSid: null, createdAt: new Date().toISOString() };
 }
 
@@ -49,7 +49,7 @@ export function applyOutcome(calls, id, outcome, now = new Date()) {
   let next = updateCall(calls, id, { status: outcome });
   if (call && outcome === 'no_answer' && !call.retryDone) {
     const retry = newCall({ contact: { name: call.contactName, phone: call.phone }, message: call.message,
-      when: new Date(now.getTime() + RETRY_AFTER).toISOString(), retryDone: true });
+      when: new Date(now.getTime() + RETRY_AFTER).toISOString(), retryDone: true, lang: call.lang });
     next = [...next, retry];
   }
   return next;

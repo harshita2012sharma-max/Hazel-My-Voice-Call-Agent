@@ -206,3 +206,19 @@ body[data-state="listening"] .clay-btn.mic { animation: micPulse 1.2s ease-in-ou
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 @media (min-height: 760px) { .mascot { width: min(78vw, 360px); } }
+
+/* ---------- settings extras + call tags ---------- */
+.form.compact { margin-top: 10px; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-clay); }
+.form label.check { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.form label.check input { width: 22px; height: 22px; min-height: 0; accent-color: var(--yellow); }
+.form-msg { min-height: 1.2em; margin: 0; font-weight: 800; color: var(--yellow); }
+.contact-list .empty { justify-content: center; opacity: .7; }
+.tag { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: #2A2116; }
+.tag.delivered { background: #1F3A1A; color: #B8F5A0; }
+.tag.no_answer, .tag.missed { background: #3A2C10; color: #FFD43B; }
+.tag.failed { background: #3A1616; color: #FFB4B4; }
+.call-list .chip, .contact-list .x { flex: none; }
+.sheet-card, .form input, .form select { box-sizing: border-box; }
+.form input, .form select { width: 100%; min-width: 0; }
+.form label.check { flex-wrap: wrap; }
+.form label.check small { flex-basis: 100%; padding-left: 32px; }

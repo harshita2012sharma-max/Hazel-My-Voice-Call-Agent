@@ -166,3 +166,37 @@ test('lines: every line is a non-empty string', () => {
     assert.ok(s.length > 0, k);
   }
 });
+
+// ---- Task 5: bilingual + wake word ----
+import { EN, lines } from '../web/js/lines.js';
+import { describeWhenEn, whenText } from '../web/js/timefmt.js';
+import { isWakeWord } from '../web/js/listen.js';
+
+test('lines: English has every Hinglish key, lines(lang) picks right one', () => {
+  assert.deepEqual(Object.keys(EN).sort(), Object.keys(L).sort());
+  assert.equal(lines('en'), EN);
+  assert.equal(lines('hi'), L);
+  assert.equal(lines(undefined), L);
+  assert.match(EN.confirm('Mummy', 'I am late', 'now'), /call Mummy now/);
+});
+
+test('describeWhenEn: today / tomorrow / date / now', () => {
+  const now = new Date('2026-12-12T15:00:00+05:30');
+  assert.equal(describeWhenEn(new Date('2026-12-12T18:00:00+05:30'), now), 'today at 6 PM');
+  assert.equal(describeWhenEn(new Date('2026-12-13T09:30:00+05:30'), now), 'tomorrow at 9:30 AM');
+  assert.equal(describeWhenEn(new Date('2026-12-16T18:00:00+05:30'), now), 'on 16 Dec at 6 PM');
+  assert.equal(describeWhenEn(new Date('2026-12-12T15:00:30+05:30'), now), 'now');
+  assert.equal(whenText(new Date('2026-12-12T18:00:00+05:30'), 'hi', now), 'aaj shaam 6 baje');
+});
+
+test('isWakeWord: hears Hazel spellings, ignores others', () => {
+  for (const t of ['hey Hazel', 'Hazal', 'hey hejal', 'हेज़ल']) assert.ok(isWakeWord(t), t);
+  for (const t of ['hello', 'hazelnut cake', '']) assert.ok(!isWakeWord(t), t);
+});
+
+test('newCall keeps lang; retry call keeps lang', () => {
+  const c = newCall({ contact: { name: 'Papa', phone: '+919000000002' }, message: 'hi', when: '2026-12-12T18:00:00+05:30', lang: 'en' });
+  assert.equal(c.lang, 'en');
+  const after = applyOutcome([c], c.id, 'no_answer', new Date('2026-12-12T18:01:00+05:30'));
+  assert.equal(after[1].lang, 'en');
+});

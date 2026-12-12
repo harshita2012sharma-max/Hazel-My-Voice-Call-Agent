@@ -32,6 +32,21 @@ export function describeWhen(date, now = new Date()) {
   return `${day} ${partOfDay(a.h)} ${time} baje`;
 }
 
+/** English: "today at 6 PM", "tomorrow at 9:30 AM", "on 16 Dec at 6 PM", "now" */
+export function describeWhenEn(date, now = new Date()) {
+  if (Math.abs(date - now) <= 60 * 1000) return 'now';
+  const a = istParts(date);
+  const b = istParts(now);
+  const dayDiff = Math.round((Date.UTC(a.y, a.mo - 1, a.d) - Date.UTC(b.y, b.mo - 1, b.d)) / 86400000);
+  const day = { 0: 'today', 1: 'tomorrow' }[dayDiff] ?? `on ${a.d} ${MONTHS[a.mo - 1]}`;
+  const h12 = a.h % 12 || 12;
+  const time = a.mi ? `${h12}:${String(a.mi).padStart(2, '0')}` : `${h12}`;
+  return `${day} at ${time} ${a.h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** lang ke hisaab se time ka text */
+export const whenText = (date, lang, now = new Date()) => (lang === 'en' ? describeWhenEn(date, now) : describeWhen(date, now));
+
 /** Abhi ka time India format mein: "2026-12-12T15:00:05+05:30" (Gemini ko bhejne ke liye) */
 export function nowIstIso(date = new Date()) {
   const p = istParts(date);

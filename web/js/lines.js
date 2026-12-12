@@ -1,5 +1,5 @@
 // lines.js — Hazel jo kuch bhi bolti hai, sab yahan. Wording badalni ho to sirf yeh file edit karo.
-// Rule: chhote sentences, cheerful, Hinglish, saaf.
+// Rule: chhote sentences, cheerful, saaf. L = Hinglish, EN = English. lines(lang) sahi wala deta hai.
 
 export const L = {
   wake: 'Haan ji? Boliye!',
@@ -38,5 +38,58 @@ export const L = {
   bye: 'Bye bye! Zaroorat ho to bulana.',
   micBlocked: 'Mujhe mic ki permission chahiye. Settings mein allow kar do na.',
   pinWrong: 'PIN galat hai. Settings mein sahi PIN daaliye.',
-  setupNeeded: 'Pehle Settings mein Hazel ka setup kar lo.',
+  setupNeeded: 'Pehle Settings mein apna PIN daal do.',
+  addFirst: (name) => `${name} contacts mein nahi hai. Settings mein number daal do, ya boliye: ${name} ka number save karo, phir number.`,
+  whenAsk: 'Kab call karun?',
+  callNowMissed: 'Theek hai, abhi laga rahi hoon.',
+  keepOpen: 'App khuli rakhna, tabhi time pe call lagegi.',
+  okNoCall: 'Theek hai, nahi karti.',
 };
+
+export const EN = {
+  wake: 'Yes? Tell me!',
+  askCommand: 'Who should I call?',
+  confirm: (name, msg, whenText) => whenText === 'now'
+    ? `Okay! I will call ${name} now and say: ${msg}. Is that right?`
+    : `Okay! I will call ${name} ${whenText} and say: ${msg}. Is that right?`,
+  askAgainYesNo: 'Yes or no? Please say it again.',
+  whatsWrong: 'Okay, what is wrong? Please say the whole thing again.',
+  scheduled: 'Done! The call is set. I will make it on time.',
+  callingNow: (name) => `Calling ${name}!`,
+  delivered: (name) => `Yay! ${name} picked up and got your message.`,
+  noAnswer: (name) => `${name} did not pick up.`,
+  retryLater: 'I will try again in 10 minutes.',
+  gaveUp: 'No answer again. Maybe call them yourself once.',
+  failed: (reason) => `Oops, the call did not go through. ${reason}`,
+  notFound: 'I could not find that name in your contacts. Who?',
+  whichOne: (names) => `Which one? ${names.join(' or ')}?`,
+  askMessage: (name) => `What should I tell ${name}?`,
+  tooLong: 'That message is a bit long. Please say it shorter.',
+  pastTime: 'That time has already passed. When should I call?',
+  duplicate: (name, whenText) => `You already have a call to ${name} ${whenText}. Add one more?`,
+  listEmpty: 'No calls are scheduled right now.',
+  list: (items) => `${items.length} call${items.length > 1 ? 's' : ''} coming up: `
+    + items.map((i) => `${i.contactName}, ${i.whenText}`).join('. ') + '.',
+  cancelled: (name) => `Cancelled the call to ${name}.`,
+  nothingToCancel: 'I did not find any call to cancel.',
+  missed: (name, whenText) => `Oh no, I missed the call to ${name} ${whenText}. Should I call now?`,
+  confirmContact: (name, phone) => `Save ${name}'s number as ${phone.split('').join(' ')}?`,
+  contactSaved: (name) => `${name} is saved!`,
+  badNumber: 'That number does not look right. Please say a 10 digit number.',
+  noNet: 'No internet. Please turn it on and try again.',
+  didntGet: 'Sorry, I did not get that. Say it once more?',
+  didntHear: 'I did not hear anything.',
+  serverBusy: 'Please wait a moment and try again, I am busy.',
+  bye: 'Bye bye! Call me when you need me.',
+  micBlocked: 'I need microphone permission. Please allow it in settings.',
+  pinWrong: 'Wrong PIN. Please put the right PIN in Settings.',
+  setupNeeded: 'First put your PIN in Settings.',
+  addFirst: (name) => `${name} is not in your contacts. Add the number in Settings, or say: save ${name}'s number, then the number.`,
+  whenAsk: 'When should I call?',
+  callNowMissed: 'Okay, calling now.',
+  keepOpen: 'Keep the app open so I can call on time.',
+  okNoCall: 'Okay, I will not call.',
+};
+
+/** lang 'en' → English lines, warna Hinglish */
+export const lines = (lang) => (lang === 'en' ? EN : L);

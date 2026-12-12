@@ -89,17 +89,27 @@
     <div class="sheet-card">
       <div class="sheet-head"><h2 id="setTitle">Settings</h2><button class="x" data-close aria-label="Close">✕</button></div>
       <form id="settingsForm" class="form">
-        <label>Twilio service URL<input name="baseUrl" type="url" placeholder="https://hazel-1234.twil.io" required autocomplete="off"></label>
-        <label>Secret PIN<input name="pin" type="password" inputmode="numeric" required autocomplete="off"></label>
-        <label>Picovoice AccessKey <small>(for "Hey Hazel", optional)</small><input name="picovoiceKey" type="password" autocomplete="off"></label>
+        <label>Secret PIN <small>(same as HAZEL_PIN on Vercel)</small><input name="pin" type="password" inputmode="numeric" required autocomplete="off"></label>
+        <label>I will speak in<select name="speechLang">
+          <option value="en-IN">English / Hinglish (Roman letters)</option>
+          <option value="hi-IN">Hindi (देवनागरी)</option>
+        </select></label>
         <label>Hazel's voice<select name="voiceURI" id="voiceSelect"></select></label>
+        <label class="check"><input name="handsFree" type="checkbox"> Hands-free: wake on "Hey Hazel" <small>(app must stay open)</small></label>
         <div class="row">
           <button type="button" class="chip" id="testVoiceBtn">Test voice</button>
           <button type="submit" class="chip primary">Save</button>
         </div>
+        <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
       </form>
       <h3 class="sub-title">Contacts</h3>
       <ul class="contact-list" id="contactList"></ul>
+      <form id="contactForm" class="form compact">
+        <label>Name<input name="cname" required autocomplete="off" placeholder="Mummy"></label>
+        <label>Phone<input name="cphone" type="tel" required autocomplete="off" placeholder="98765 43210"></label>
+        <label>Other names <small>(optional, comma separated)</small><input name="caliases" autocomplete="off" placeholder="Maa, Mom"></label>
+        <button type="submit" class="chip primary">Add contact</button>
+      </form>
       <div class="row wrap">
         <label class="chip file">Import contacts<input type="file" id="importContacts" accept=".json,application/json" hidden></label>
         <button type="button" class="chip" id="exportBackup">Download backup</button>
