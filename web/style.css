@@ -95,13 +95,12 @@ body[data-state="sad"] .pill { background: #13243A; }
   transform: translateZ(1px);
 }
 .mascot::before {
-  z-index: 2; mix-blend-mode: screen; opacity: .75;
-  background:
-    radial-gradient(ellipse 42% 30% at calc(36% + var(--gx) - var(--s) * 16%) calc(20% + var(--gy)), rgba(255, 255, 255, .75), transparent 70%),
-    linear-gradient(calc(100deg + var(--s) * 25deg), transparent 40%, rgba(255, 255, 255, .22) 50%, transparent 60%);
+  /* halki chamak sirf upar (topi pe) — face saaf rahe, dhundhla na ho */
+  z-index: 2; mix-blend-mode: soft-light; opacity: .55;
+  background: radial-gradient(ellipse 30% 16% at calc(40% + var(--gx) - var(--s) * 12%) calc(13% + var(--gy)), rgba(255, 255, 255, .9), transparent 70%);
 }
 .mascot::after {
-  z-index: 2; mix-blend-mode: multiply; opacity: .9;
+  z-index: 2; mix-blend-mode: multiply; opacity: .55;
   background: radial-gradient(ellipse 90% 55% at calc(55% - var(--gx)) 108%, rgba(150, 90, 30, .34), transparent 70%),
               radial-gradient(ellipse 34% 70% at calc(100% - var(--gx) + var(--s) * 30%) 50%, rgba(120, 70, 20, .30), transparent 70%);
 }
@@ -132,7 +131,7 @@ body[data-state="speaking"] .mouth { display: block; }
 
 /* state ke hisaab se chhote touch */
 body[data-state="sleeping"] .mascot { animation-duration: 4.5s; }
-body[data-state="sleeping"] .mascot #face { filter: saturate(.9); }
+body[data-state="sleeping"] .mascot #face { filter: none; }
 body[data-state="surprised"] .mascot { animation: jump .55s var(--spring); }
 @keyframes jump { 30% { transform: translateY(-26px) scale(1.06); } 100% { transform: none; } }
 body[data-state="excited"] .mascot, body[data-state="happy"] .mascot { animation: hop .6s var(--spring) 2, breathe 3.2s ease-in-out 1.2s infinite; }
