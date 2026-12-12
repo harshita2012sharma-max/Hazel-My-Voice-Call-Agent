@@ -53,9 +53,22 @@
     <!-- Listening ki sound bars -->
     <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 
+    <!-- Side ka chhota keyboard button: dabao to type box khulta hai -->
+    <button class="type-toggle" id="typeBtn" type="button" aria-label="Type instead of speaking" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10"/></svg>
+    </button>
+
     <!-- Hazel kya bol rahi hai / kya suna -->
     <p class="caption" id="caption" aria-live="polite">Tap me or say "Hey Hazel"</p>
   </main>
+
+  <!-- Type karke bhi bol sakte ho (command ya Hazel ke sawaal ka jawab) -->
+  <form class="type-bar" id="typeForm" autocomplete="off" hidden>
+    <input id="typeInput" type="text" enterkeyhint="send" maxlength="300" placeholder="Or type here… e.g. Call Mummy now, say I am late" aria-label="Type a message to Hazel">
+    <button type="submit" class="send" aria-label="Send">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-6.5 18-3-7.5z"/><path d="M11.5 13.5 21 3"/></svg>
+    </button>
+  </form>
 
   <nav class="bottom" aria-label="Controls">
     <button class="clay-btn" id="listBtn" aria-label="Scheduled calls">

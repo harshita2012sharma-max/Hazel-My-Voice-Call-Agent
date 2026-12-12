@@ -6,7 +6,7 @@
 
 import { setState, setCaption } from './state.js';
 import { speak, stopSpeaking } from './speak.js';
-import { listenOnce, ListenError } from './listen.js';
+import { listenOnce, ListenError, stopAll } from './listen.js';
 import { parse } from './api.js';
 import { lines } from './lines.js';
 import { whenText, nowIstIso } from './timefmt.js';
@@ -37,19 +37,50 @@ async function ask(text) {
   return hear();
 }
 
+// Type kiya hua jawab: jab Hazel sun rahi ho aur Harshita type kar de, wahi jawab maana jaata hai
+let typedResolve = null;
+
 async function hear() {
-  setState('listening', { text: '…' });
+  setState('listening', { text: '… (speak or type)' });
+  const typed = new Promise((r) => { typedResolve = r; });
+  const spoken = listenOnce({ onPartial: (t) => setCaption(`“${t}”`) }).catch((e) => {
+    if (typedResolve === null) return '';    // pehle hi type ho gaya
+    throw e;
+  });
   try {
-    return await listenOnce({ onPartial: (t) => setCaption(`“${t}”`) });
+    const text = await Promise.race([typed, spoken]);
+    return text;
   } catch (e) {
     if (e instanceof ListenError && e.kind === 'mic') { await say(T().micBlocked, 'sad'); throw e; }
     if (e instanceof ListenError && e.kind === 'net') { await say(navigator.onLine ? T().speechNet : T().noNet, 'sad'); throw e; }
     if (e instanceof ListenError && e.kind === 'unsupported') {
-      setState('sad', { text: 'This browser cannot listen. Please open Hazel in Chrome.' });
-      throw e;
+      // Mic nahi hai → sirf typing se chalao
+      setState('listening', { text: 'Type your answer below…' });
+      return typed;
     }
     return '';
+  } finally {
+    typedResolve = null;
   }
+}
+
+/**
+ * Type bar se aaya text.
+ * Hazel sun rahi hai → yahi jawab. Hazel free hai → nayi command ki tarah poora session.
+ */
+export function submitTyped(text) {
+  const t = String(text || '').trim();
+  if (!t) return;
+  if (typedResolve) {
+    const r = typedResolve;
+    typedResolve = null;
+    stopAll();
+    setCaption(`“${t}”`);
+    r(t);
+    return;
+  }
+  if (isBusy()) return;
+  session(() => handle(t));
 }
 
 /** Haan/nahi poochho (2 try). Return 'yes' | 'no' | 'unclear' */
@@ -204,12 +235,8 @@ async function checkMissed() {
   return true;
 }
 
-/** Hazel ko jagao (tap / mic / "Hey Hazel"). Ek session chalao. */
-export async function wake() {
-  if (isBusy()) {
-    if (inSession) stopSpeaking();
-    return;
-  }
+/** Ek session: busy flag + aakhir mein so jaana */
+async function session(fn) {
   inSession = true;
   try {
     if (!getSettings().pin) {
@@ -217,16 +244,27 @@ export async function wake() {
       document.getElementById('settingsSheet').hidden = false;
       return;
     }
-    setState('surprised', { text: T().wake });
-    if (await checkMissed()) return;
-    const text = await ask(T().wake);
-    await handle(text);
+    await fn();
   } catch (e) {
     console.warn('session ended', e);
   } finally {
     inSession = false;
     setTimeout(() => { if (!isBusy()) setState('sleeping', { text: sleepText() }); }, 2500);
   }
+}
+
+/** Hazel ko jagao (tap / mic / "Hey Hazel"). Ek session chalao. */
+export async function wake() {
+  if (isBusy()) {
+    if (inSession) stopSpeaking();
+    return;
+  }
+  await session(async () => {
+    setState('surprised', { text: T().wake });
+    if (await checkMissed()) return;
+    const text = await ask(T().wake);
+    await handle(text);
+  });
 }
 
 export function sleepText() {

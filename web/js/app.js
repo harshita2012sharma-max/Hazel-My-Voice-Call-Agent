@@ -7,7 +7,7 @@
 
 import { setState, preloadFaces, STATES } from './state.js';
 import { startTalking, stopTalking, initTilt } from './mascot.js';
-import { wake, isBusy, sleepText } from './brain.js';
+import { wake, isBusy, sleepText, submitTyped } from './brain.js';
 import { speak, getVoices } from './speak.js';
 import { startWakeLoop, stopWakeLoop, canListen } from './listen.js';
 import { startScheduler, renderCallList, onAfterScheduledCall } from './calls.js';
@@ -23,6 +23,26 @@ if (!canListen) setState('sad', { text: 'Please open Hazel in Chrome so it can h
 // --- Jagana: tap ya mic ---
 document.getElementById('mascotBtn').addEventListener('click', () => { startHandsFree(); wake(); });
 document.getElementById('micBtn').addEventListener('click', () => { startHandsFree(); wake(); });
+
+// --- Type karke bolna (side ka keyboard button) ---
+const typeForm = document.getElementById('typeForm');
+const typeInput = document.getElementById('typeInput');
+const typeBtn = document.getElementById('typeBtn');
+const showType = (on) => {
+  typeForm.hidden = !on;
+  typeBtn.setAttribute('aria-expanded', String(on));
+  if (on) typeInput.focus();
+};
+typeBtn.addEventListener('click', () => showType(typeForm.hidden));
+typeForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  submitTyped(typeInput.value);
+  typeInput.value = '';
+  showType(false);       // box band, Hazel dikhe
+});
+typeInput.addEventListener('keydown', (e) => { if (e.key === 'Escape') showType(false); });
+// bahar tap kiya aur kuch likha nahi → box band
+typeInput.addEventListener('blur', () => setTimeout(() => { if (!typeInput.value.trim() && document.activeElement !== typeInput) showType(false); }, 200));
 
 // --- Hands-free "Hey Hazel" (Chrome ko pehle ek tap chahiye, isliye pehle tap ke baad shuru) ---
 function startHandsFree() {
