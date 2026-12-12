@@ -43,7 +43,7 @@ async function hear() {
     return await listenOnce({ onPartial: (t) => setCaption(`“${t}”`) });
   } catch (e) {
     if (e instanceof ListenError && e.kind === 'mic') { await say(T().micBlocked, 'sad'); throw e; }
-    if (e instanceof ListenError && e.kind === 'net') { await say(T().noNet, 'sad'); throw e; }
+    if (e instanceof ListenError && e.kind === 'net') { await say(navigator.onLine ? T().speechNet : T().noNet, 'sad'); throw e; }
     if (e instanceof ListenError && e.kind === 'unsupported') {
       setState('sad', { text: 'This browser cannot listen. Please open Hazel in Chrome.' });
       throw e;

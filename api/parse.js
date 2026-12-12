@@ -23,9 +23,11 @@ export default async function handler(req, res) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const request = {
     contents: [{ role: 'user', parts: [{ text: buildParsePrompt({ transcript, nowIso, contactNames }) }] }],
-    generationConfig: { temperature: 0, responseMimeType: 'application/json' },
+    // thinkingBudget 0 = Gemini seedha jawab de, "soche" nahi (2-3x tez). JSON nikaalne ke liye sochna zaroori nahi.
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } },
   };
 
+  const started = Date.now();
   let lastError = 'unknown';
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -39,11 +41,15 @@ export default async function handler(req, res) {
       const data = await r.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const checked = validateParsed(JSON.parse(text));
-      if (checked.ok) return res.status(200).json(checked.value);
+      if (checked.ok) {
+        console.log('parse ok', Date.now() - started, 'ms', checked.value.intent);
+        return res.status(200).json(checked.value);
+      }
       lastError = checked.error;
     } catch (err) {
       lastError = err.message;
     }
   }
+  console.error('parse failed', Date.now() - started, 'ms', lastError);
   return res.status(502).json({ error: 'gemini', message: 'Samajhne mein dikkat hui, thoda ruk ke phir bolo.', detail: lastError });
 }

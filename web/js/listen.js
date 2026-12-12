@@ -8,7 +8,7 @@ const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 export const canListen = Boolean(SR);
 
 export class ListenError extends Error {
-  constructor(kind) { super(kind); this.kind = kind; }   // 'mic' | 'net' | 'unsupported'
+  constructor(kind) { super(kind); this.kind = kind; }   // 'mic' | 'net' (speech service) | 'unsupported'
 }
 
 let active = null;   // ek waqt pe ek hi recognizer
@@ -26,7 +26,17 @@ function make(continuous) {
  * Ek baar suno. onPartial(text) = bolte-bolte caption update ke liye.
  * @returns {Promise<string>}
  */
-export function listenOnce({ onPartial, maxMs = 12000 } = {}) {
+export async function listenOnce(opts = {}) {
+  try {
+    return await listenRaw(opts);
+  } catch (e) {
+    // Chrome ki speech service kabhi pehli baar fail hoti hai — ek baar chupchaap dobara try
+    if (e.kind === 'net') return listenRaw(opts);
+    throw e;
+  }
+}
+
+function listenRaw({ onPartial, maxMs = 12000 } = {}) {
   if (!SR) return Promise.reject(new ListenError('unsupported'));
   stopAll();
   return new Promise((resolve, reject) => {

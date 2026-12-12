@@ -1,6 +1,6 @@
 // api.js — Hazel ke server (Vercel /api/*) se baat. App aur server same link pe hain.
 // Har request ke saath PIN jaata hai. Errors ko 4 kism mein baanto taaki Hazel sahi line bole:
-//   'setup' (PIN nahi daala) | 'pin' (galat PIN) | 'net' (internet nahi) | 'server' (baaki sab)
+//   'setup' (PIN nahi daala) | 'pin' (galat PIN) | 'net' (internet nahi) | 'timeout' (der lagi) | 'server' (baaki sab)
 
 import { getSettings } from './settings.js';
 
@@ -22,8 +22,9 @@ async function post(path, body, { timeoutMs = 20000 } = {}) {
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
-  } catch {
-    throw new ApiError('net', 'Network error');
+  } catch (e) {
+    if (e?.name === 'AbortError') throw new ApiError('timeout', 'Too slow');
+    throw new ApiError(navigator.onLine ? 'server' : 'net', 'Could not reach Hazel server');
   } finally {
     clearTimeout(timer);
   }

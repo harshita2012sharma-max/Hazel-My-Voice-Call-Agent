@@ -26,6 +26,7 @@ export function errorLine(err, lang) {
     if (err.kind === 'net') return T.noNet;
     if (err.kind === 'pin') return T.pinWrong;
     if (err.kind === 'setup') return T.setupNeeded;
+    if (err.kind === 'timeout') return T.serverBusy;
     return T.failed(err.message);
   }
   return T.serverBusy;

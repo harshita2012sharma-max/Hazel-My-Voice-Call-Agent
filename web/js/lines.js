@@ -44,6 +44,7 @@ export const L = {
   callNowMissed: 'Theek hai, abhi laga rahi hoon.',
   keepOpen: 'App khuli rakhna, tabhi time pe call lagegi.',
   okNoCall: 'Theek hai, nahi karti.',
+  speechNet: 'Phone ki sunne wali service connect nahi hui. Mujhe phir se tap karo.',
 };
 
 export const EN = {
@@ -89,6 +90,7 @@ export const EN = {
   callNowMissed: 'Okay, calling now.',
   keepOpen: 'Keep the app open so I can call on time.',
   okNoCall: 'Okay, I will not call.',
+  speechNet: 'The phone speech service did not connect. Tap me again.',
 };
 
 /** lang 'en' → English lines, warna Hinglish */
