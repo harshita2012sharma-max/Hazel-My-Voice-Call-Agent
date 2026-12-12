@@ -154,6 +154,8 @@ You need free accounts on [Twilio](https://www.twilio.com/try-twilio), [Google A
 
 4. **Phone:** open your Vercel link in **Chrome**, then ⋮ → **Add to Home screen**. In ⚙️ Settings, enter your PIN, tap **Check setup**, and add contacts.
 
+**New here? Start with [LEARN.md](docs/LEARN.md)**: how Hazel is built, file by file and function by function.
+
 Detailed guides: [accounts](docs/steps/01-accounts.md) · [first call](docs/steps/02-first-call.md) · [faces](docs/steps/03-face.md) · [phone](docs/steps/04-phone.md)
 
 ## Run the tests
