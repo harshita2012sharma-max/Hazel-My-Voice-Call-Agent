@@ -28,6 +28,8 @@
     <!-- Hazel: tap karo to jaag jaati hai -->
     <button class="mascot-btn" id="mascotBtn" aria-label="Wake Hazel">
       <div class="mascot" id="mascot">
+        <!-- 3D motai: face ki 12 parten peeche (JS banata hai) -->
+        <div class="depth" id="depth" aria-hidden="true"></div>
         <img id="face" src="assets/faces/sleeping.webp" alt="Hazel" width="360" height="360" draggable="false">
         <!-- Bolne wala mouth: 4 shapes (tumhare frames jaise). Sirf "speaking" state mein dikhta hai. -->
         <svg class="mouth" id="mouth" data-mouth="mid" viewBox="0 0 40 34" aria-hidden="true">
@@ -39,6 +41,7 @@
         <span class="tear" aria-hidden="true"></span>
       </div>
       <div class="floor-shadow" aria-hidden="true"></div>
+      <div class="contact-shadow" aria-hidden="true"></div>
     </button>
 
     <!-- Thinking ka "..." bubble -->

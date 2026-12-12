@@ -57,8 +57,15 @@ body[data-state="sad"] .pill { background: #13243A; }
    3. Tilt — phone jhukao / ungli ghumao → Hazel 14° tak ghoomti hai, chamak bhi khisakti hai
    4. Sway — khud se dheere-dheere idhar-udhar ghoomti hai (3D hamesha dikhe)
    5. Pedestal — neeche clay ka gol stand + parchhai */
-.mascot-btn { position: relative; display: grid; place-items: center; padding: 0; transform-style: preserve-3d; touch-action: manipulation; animation: sway 7s ease-in-out infinite; }
-@keyframes sway { 0%, 100% { transform: rotateY(-7deg) rotateX(2deg); } 50% { transform: rotateY(7deg) rotateX(-1deg); } }
+/* --s: -1 … 1 = turntable ki position. Isse rotation, chamak aur parchhai teeno ek saath chalte hain. */
+@property --s { syntax: '<number>'; inherits: true; initial-value: 0; }
+.mascot-btn {
+  position: relative; display: grid; place-items: center; padding: 0; touch-action: manipulation;
+  transform-style: preserve-3d; will-change: transform;
+  transform: rotateY(calc(var(--s) * 24deg)) rotateX(calc(4deg - var(--s) * var(--s) * 3deg));
+  animation: turn 11s cubic-bezier(.45, 0, .55, 1) infinite alternate;
+}
+@keyframes turn { from { --s: -1; } to { --s: 1; } }
 .mascot {
   --tx: 0deg; --ty: 0deg; --gx: 0%; --gy: 0%;
   position: relative; z-index: 1;
@@ -67,26 +74,36 @@ body[data-state="sad"] .pill { background: #13243A; }
   transform-style: preserve-3d;
   transition: transform .4s ease-out;
   animation: breathe 3.2s ease-in-out infinite;
-  filter:
-    drop-shadow(0 1.6px 0 #8A5524) drop-shadow(0 1.6px 0 #7A4A1E)
-    drop-shadow(0 1.6px 0 #6B3E1A) drop-shadow(0 1.6px 0 #5C3415)
-    drop-shadow(0 16px 14px rgba(92, 52, 21, .28));
+  /* NOTE: yahan CSS filter mat lagana — filter 3D ko flat kar deta hai */
 }
+/* motai ki parten: har ek 1.5px peeche, peeche wali zyada gehri brown (asli khilone ka kinara) */
+.depth, .depth img { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.depth img {
+  width: 100%; height: 100%; object-fit: contain;
+  transform: translateZ(calc(var(--i) * -1.5px));
+  filter: brightness(calc(.62 - var(--i) * .025)) sepia(.55) saturate(1.6);
+  transition: opacity .18s ease;
+}
+.mascot #face { position: relative; transform: translateZ(.5px); }
+.mascot.swap .depth img { opacity: 0; }
 .mascot img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; transition: opacity .18s ease, filter .3s ease; }
 /* roshni: chamak (::before) + neeche ka saaya (::after), dono sirf Hazel ki shape mein */
 .mascot::before, .mascot::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   -webkit-mask: var(--face) center / contain no-repeat; mask: var(--face) center / contain no-repeat;
   transition: opacity .18s ease;
+  transform: translateZ(1px);
 }
 .mascot::before {
   z-index: 2; mix-blend-mode: screen; opacity: .75;
-  background: radial-gradient(ellipse 42% 30% at calc(36% + var(--gx)) calc(20% + var(--gy)), rgba(255, 255, 255, .7), transparent 70%);
+  background:
+    radial-gradient(ellipse 42% 30% at calc(36% + var(--gx) - var(--s) * 16%) calc(20% + var(--gy)), rgba(255, 255, 255, .75), transparent 70%),
+    linear-gradient(calc(100deg + var(--s) * 25deg), transparent 40%, rgba(255, 255, 255, .22) 50%, transparent 60%);
 }
 .mascot::after {
   z-index: 2; mix-blend-mode: multiply; opacity: .9;
-  background: radial-gradient(ellipse 90% 55% at calc(55% - var(--gx)) 108%, rgba(150, 90, 30, .32), transparent 70%),
-              radial-gradient(ellipse 30% 60% at calc(100% - var(--gx)) 50%, rgba(150, 90, 30, .18), transparent 70%);
+  background: radial-gradient(ellipse 90% 55% at calc(55% - var(--gx)) 108%, rgba(150, 90, 30, .34), transparent 70%),
+              radial-gradient(ellipse 34% 70% at calc(100% - var(--gx) + var(--s) * 30%) 50%, rgba(120, 70, 20, .30), transparent 70%);
 }
 .mascot.swap img, .mascot.swap::before, .mascot.swap::after { opacity: 0; }
 .mascot.pop { animation: pop .5s var(--spring), breathe 3.2s ease-in-out .5s infinite; }
@@ -103,7 +120,7 @@ body[data-state="sad"] .pill { background: #13243A; }
 
 /* ---------- bolne wala mouth (SVG) ---------- */
 /* Position: make_faces.py ne bataya mouth center = (205.5, 222.5) / 360 canvas, width ≈ 39 */
-.mouth { position: absolute; z-index: 3; left: 57.1%; top: 61.8%; width: 12%; aspect-ratio: 40 / 34; translate: -50% -50%; overflow: visible; display: none; }
+.mouth { position: absolute; z-index: 3; transform: translateZ(1.5px); left: 57.1%; top: 61.8%; width: 12%; aspect-ratio: 40 / 34; translate: -50% -50%; overflow: visible; display: none; }
 body[data-state="speaking"] .mouth { display: block; }
 .mascot.swap .mouth { opacity: 0; }
 .mouth g { display: none; }
@@ -115,7 +132,7 @@ body[data-state="speaking"] .mouth { display: block; }
 
 /* state ke hisaab se chhote touch */
 body[data-state="sleeping"] .mascot { animation-duration: 4.5s; }
-body[data-state="sleeping"] .mascot img { filter: saturate(.9); }
+body[data-state="sleeping"] .mascot #face { filter: saturate(.9); }
 body[data-state="surprised"] .mascot { animation: jump .55s var(--spring); }
 @keyframes jump { 30% { transform: translateY(-26px) scale(1.06); } 100% { transform: none; } }
 body[data-state="excited"] .mascot, body[data-state="happy"] .mascot { animation: hop .6s var(--spring) 2, breathe 3.2s ease-in-out 1.2s infinite; }
@@ -123,7 +140,7 @@ body[data-state="excited"] .mascot, body[data-state="happy"] .mascot { animation
 body[data-state="confused"] .mascot { animation: tilt 1.4s ease-in-out infinite; }
 @keyframes tilt { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
 body[data-state="sad"] .mascot { animation: droop 2.6s ease-in-out infinite; }
-body[data-state="sad"] .mascot img { filter: saturate(.55) hue-rotate(-8deg) brightness(.97); }
+body[data-state="sad"] .mascot #face { filter: saturate(.55) hue-rotate(-8deg) brightness(.97); }
 @keyframes droop { 50% { transform: translateY(6px) scale(.98, .96); } }
 body[data-state="bye"] .mascot { animation: wave 1s ease-in-out 2; }
 @keyframes wave { 25% { rotate: -6deg; } 75% { rotate: 6deg; } }
@@ -222,3 +239,21 @@ body[data-state="listening"] .clay-btn.mic { animation: micPulse 1.2s ease-in-ou
 .form input, .form select { width: 100%; min-width: 0; }
 .form label.check { flex-wrap: wrap; }
 .form label.check small { flex-basis: 100%; padding-left: 32px; }
+
+/* zameen pe parchhai: Hazel jidhar ghoomti hai, parchhai ulti taraf khiskti hai */
+.contact-shadow {
+  position: absolute; left: 50%; bottom: 8px; width: 58%; height: 26px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, .75), transparent 70%);
+  transform: translateX(calc(-50% - var(--s) * 14px)) translateZ(-40px) scaleX(calc(1 + var(--s) * var(--s) * .12));
+  filter: blur(6px); pointer-events: none;
+}
+/* peeche halki sunehri roshni (gehraai ka ehsaas) */
+.mascot-btn::before {
+  content: ''; position: absolute; inset: -12%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at calc(50% + var(--s) * 10%) 45%, rgba(255, 196, 60, .20), transparent 62%);
+  transform: translateZ(-80px);
+}
+@media (prefers-reduced-motion: reduce) { .mascot-btn { animation: none; } }
+
+html, body { overflow-x: hidden; }
+.stage { overflow-x: clip; }

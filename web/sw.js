@@ -2,7 +2,7 @@
 // Rule: pehle network (taaki naya version turant mile), net na ho to cache.
 // /api/* kabhi cache nahi hota (calls hamesha live).
 
-const CACHE = 'hazel-v1';
+const CACHE = 'hazel-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

@@ -34,9 +34,30 @@ function dom() {
     el = { body: document.body, face: document.getElementById('face'), mascot: document.getElementById('mascot'),
       pill: document.getElementById('statePill'), caption: document.getElementById('caption'),
       calling: document.getElementById('calling'), callingName: document.getElementById('callingName'),
-      callingSub: document.getElementById('callingSub') };
+      callingSub: document.getElementById('callingSub'), depth: buildDepth() };
   }
   return el;
+}
+
+/**
+ * 3D motai: face ki DEPTH_LAYERS copies, har ek thodi peeche (translateZ) aur thodi gehri (brown).
+ * Ghoomne pe side se ye parten dikhti hain = Hazel ek mota khilona lagti hai, kaagaz nahi.
+ */
+export const DEPTH_LAYERS = 12;
+function buildDepth() {
+  const box = document.getElementById('depth');
+  if (!box) return [];
+  const src = document.getElementById('face').getAttribute('src');
+  box.innerHTML = '';
+  const layers = [];
+  for (let i = 1; i <= DEPTH_LAYERS; i++) {
+    const img = document.createElement('img');
+    img.src = src; img.alt = ''; img.draggable = false;
+    img.style.setProperty('--i', i);
+    box.append(img);
+    layers.push(img);
+  }
+  return layers;
 }
 
 export function getState() { return current; }
@@ -65,6 +86,7 @@ export function setState(name, opts = {}) {
     setTimeout(() => {
       d.face.src = faceUrl(s.face);
       d.face.dataset.face = s.face;
+      for (const layer of d.depth) layer.src = faceUrl(s.face);
       d.mascot.style.setProperty('--face', `url("${new URL(faceUrl(s.face), location.href).href}")`);
       d.mascot.classList.remove('swap', 'pop');
       void d.mascot.offsetWidth;          // animation dobara chalane ki trick
