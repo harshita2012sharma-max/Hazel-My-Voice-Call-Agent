@@ -4,9 +4,10 @@
  * App bhejti hai:   { "to": "+91XXXXXXXXXX", "message": "khana bana lena", "lang": "hi" | "en" }
  * Yeh lautata hai:  { "callSid": "CA..." }   (callSid = call ka ID, status poochne ke kaam aata hai)
  *
- * Flow: PIN check → input check → TwiML script banao → Twilio REST se call → callSid wapas
+ * Flow: PIN check → input check → signed /api/twiml link banao → Twilio REST se call → callSid wapas
+ *       (call uthne pe Twilio /api/twiml se script padhta hai)
  */
-import { guard, MAX_MESSAGE, buildCallTwiml, twilioCreateCall, twilioCreds, explainTwilioError } from '../lib/hazel.js';
+import { guard, MAX_MESSAGE, buildTwimlUrl, twilioCreateCall, twilioCreds, explainTwilioError } from '../lib/hazel.js';
 
 export default async function handler(req, res) {
   if (guard(req, res)) return;
@@ -22,7 +23,7 @@ export default async function handler(req, res) {
       ...twilioCreds(env),
       from: env.TWILIO_FROM_NUMBER,
       to: String(to),
-      twiml: buildCallTwiml(msg, { owner: env.OWNER_NAME || 'Harshita', voice: env.HAZEL_VOICE || 'Polly.Kajal-Neural', lang }),
+      url: buildTwimlUrl(`https://${req.headers.host}`, { message: msg, lang, secret: env.HAZEL_SIGNING_SECRET || env.TWILIO_API_SECRET || env.TWILIO_AUTH_TOKEN }),
     });
     return res.status(200).json({ callSid });
   } catch (err) {

@@ -85,18 +85,19 @@ test('buildParsePrompt: has English examples + lang rule', () => {
 test('twilioCreateCall: posts form with basic auth, returns sid', async () => {
   let seen;
   const fetchImpl = async (url, opts) => { seen = { url, opts }; return { ok: true, json: async () => ({ sid: 'CA123' }) }; };
-  const sid = await lib.twilioCreateCall({ sid: 'AC1', token: 'tok', from: '+1555', to: '+919876543210', twiml: '<Response/>', fetchImpl });
+  const sid = await lib.twilioCreateCall({ sid: 'AC1', token: 'tok', from: '+1555', to: '+919876543210', url: 'https://x/api/twiml?a=1', fetchImpl });
   assert.equal(sid, 'CA123');
   assert.equal(seen.url, 'https://api.twilio.com/2010-04-01/Accounts/AC1/Calls.json');
   assert.equal(seen.opts.headers.Authorization, 'Basic ' + Buffer.from('AC1:tok').toString('base64'));
   const form = new URLSearchParams(seen.opts.body);
   assert.equal(form.get('To'), '+919876543210');
-  assert.equal(form.get('Twiml'), '<Response/>');
+  assert.equal(form.get('Url'), 'https://x/api/twiml?a=1');
+  assert.equal(form.get('Twiml'), null);
 });
 
 test('twilioCreateCall: error carries Twilio code', async () => {
   const fetchImpl = async () => ({ ok: false, status: 400, text: async () => JSON.stringify({ code: 21219, message: 'unverified' }) });
-  await assert.rejects(lib.twilioCreateCall({ sid: 'A', token: 't', from: 'f', to: 't', twiml: 'x', fetchImpl }), (e) => e.code === 21219);
+  await assert.rejects(lib.twilioCreateCall({ sid: 'A', token: 't', from: 'f', to: 't', url: 'x', fetchImpl }), (e) => e.code === 21219);
 });
 
 test('twilioFetchCall: status + numeric duration', async () => {
@@ -113,13 +114,24 @@ test('twilioCreds: API key preferred, else account SID + auth token', () => {
 test('twilioCreateCall: API key user in auth, account SID in URL', async () => {
   let seen;
   const fetchImpl = async (url, opts) => { seen = { url, opts }; return { ok: true, json: async () => ({ sid: 'CA9' }) }; };
-  await lib.twilioCreateCall({ sid: 'AC1', user: 'SK1', token: 'sec', from: 'f', to: 't', twiml: 'x', fetchImpl });
+  await lib.twilioCreateCall({ sid: 'AC1', user: 'SK1', token: 'sec', from: 'f', to: 't', url: 'x', fetchImpl });
   assert.match(seen.url, /Accounts\/AC1\/Calls\.json$/);
   assert.equal(seen.opts.headers.Authorization, 'Basic ' + Buffer.from('SK1:sec').toString('base64'));
 });
 
 test('twilioCreateCall: non-JSON error keeps raw text', async () => {
   const fetchImpl = async () => ({ ok: false, status: 400, text: async () => 'Bad things' });
-  await assert.rejects(lib.twilioCreateCall({ sid: 'A', token: 't', from: 'f', to: 't', twiml: 'x', fetchImpl }),
+  await assert.rejects(lib.twilioCreateCall({ sid: 'A', token: 't', from: 'f', to: 't', url: 'x', fetchImpl }),
     (e) => e.code === 400 && /Bad things/.test(e.message));
+});
+
+test('buildTwimlUrl + readTwimlQuery: round trip, tamper, expiry', () => {
+  const now = 1_800_000_000_000;
+  const url = lib.buildTwimlUrl('https://h', { message: 'khana & paani', lang: 'en', secret: 's3', now });
+  const q = Object.fromEntries(new URL(url).searchParams);
+  assert.deepEqual(lib.readTwimlQuery(q, { secret: 's3', now }), { message: 'khana & paani', lang: 'en' });
+  assert.equal(lib.readTwimlQuery({ ...q, m: 'hacked' }, { secret: 's3', now }), null);
+  assert.equal(lib.readTwimlQuery(q, { secret: 'other', now }), null);
+  assert.equal(lib.readTwimlQuery(q, { secret: 's3', now: now + 25 * 3600 * 1000 }), null);
+  assert.equal(lib.readTwimlQuery({}, { secret: 's3', now }), null);
 });
