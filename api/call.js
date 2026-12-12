@@ -6,7 +6,7 @@
  *
  * Flow: PIN check → input check → TwiML script banao → Twilio REST se call → callSid wapas
  */
-import { guard, MAX_MESSAGE, buildCallTwiml, twilioCreateCall, explainTwilioError } from '../lib/hazel.js';
+import { guard, MAX_MESSAGE, buildCallTwiml, twilioCreateCall, twilioCreds, explainTwilioError } from '../lib/hazel.js';
 
 export default async function handler(req, res) {
   if (guard(req, res)) return;
@@ -19,8 +19,7 @@ export default async function handler(req, res) {
   const env = process.env;
   try {
     const callSid = await twilioCreateCall({
-      sid: env.TWILIO_ACCOUNT_SID,
-      token: env.TWILIO_AUTH_TOKEN,
+      ...twilioCreds(env),
       from: env.TWILIO_FROM_NUMBER,
       to: String(to),
       twiml: buildCallTwiml(msg, { owner: env.OWNER_NAME || 'Harshita', voice: env.HAZEL_VOICE || 'Polly.Kajal-Neural', lang }),

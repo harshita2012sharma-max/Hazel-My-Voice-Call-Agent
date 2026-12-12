@@ -103,3 +103,17 @@ test('twilioFetchCall: status + numeric duration', async () => {
   const fetchImpl = async () => ({ ok: true, json: async () => ({ status: 'completed', duration: '21' }) });
   assert.deepEqual(await lib.twilioFetchCall({ sid: 'A', token: 't', callSid: 'CA1', fetchImpl }), { status: 'completed', duration: 21 });
 });
+
+test('twilioCreds: API key preferred, else account SID + auth token', () => {
+  assert.deepEqual(lib.twilioCreds({ TWILIO_ACCOUNT_SID: 'AC1', TWILIO_API_KEY: 'SK1', TWILIO_API_SECRET: 's', TWILIO_AUTH_TOKEN: 't' }),
+    { sid: 'AC1', user: 'SK1', token: 's' });
+  assert.deepEqual(lib.twilioCreds({ TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 't' }), { sid: 'AC1', user: 'AC1', token: 't' });
+});
+
+test('twilioCreateCall: API key user in auth, account SID in URL', async () => {
+  let seen;
+  const fetchImpl = async (url, opts) => { seen = { url, opts }; return { ok: true, json: async () => ({ sid: 'CA9' }) }; };
+  await lib.twilioCreateCall({ sid: 'AC1', user: 'SK1', token: 'sec', from: 'f', to: 't', twiml: 'x', fetchImpl });
+  assert.match(seen.url, /Accounts\/AC1\/Calls\.json$/);
+  assert.equal(seen.opts.headers.Authorization, 'Basic ' + Buffer.from('SK1:sec').toString('base64'));
+});

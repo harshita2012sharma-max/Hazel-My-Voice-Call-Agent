@@ -35,10 +35,11 @@ sequenceDiagram
 | `api/parse.js` | Send your words to Gemini, check the JSON, return who/what/when/lang |
 | `vercel.json` | Serve the `web/` folder as the website, `api/` as server functions |
 
-## A. Get your Twilio Account SID + Auth Token
+## A. Get your Twilio keys
 
-1. Twilio console Home → **API keys & auth tokens**.
-2. Copy **Account SID** (`AC…`) and **Auth Token** (click to reveal). Keep both in Notepad. **Never share the Auth Token**: it works like a password.
+1. Twilio console Home → copy **Account SID** (`AC…`). Not secret, but keep it handy.
+2. **API keys & auth tokens → Create API key** → name `Hazel`, Key type **Standard** → Create.
+3. Copy the **SID** (`SK…`) and the **Secret**. The secret is shown **only once**. Keep both in Notepad and never share them. If one leaks, delete just this key; your account stays safe.
 
 ## B. Deploy to Vercel (one time, ~5 min)
 
@@ -65,7 +66,8 @@ npx vercel@latest
    | Key | Value |
    |---|---|
    | `TWILIO_ACCOUNT_SID` | AC… from step A |
-   | `TWILIO_AUTH_TOKEN` | Auth Token from step A |
+   | `TWILIO_API_KEY` | SK… from step A |
+   | `TWILIO_API_SECRET` | Secret from step A |
    | `TWILIO_FROM_NUMBER` | `+17372508034` (your trial number) |
    | `GEMINI_API_KEY` | key from Google AI Studio |
    | `GEMINI_MODEL` | `gemini-flash-latest` |
@@ -105,5 +107,5 @@ Change `HAZEL_VOICE` in Vercel → run `npx vercel@latest --prod` again → repe
 | `401` "Wrong PIN" | Header PIN ≠ `HAZEL_PIN`, or you forgot `--prod` deploy after adding env vars |
 | "verify" in message | Number not a verified tester in Twilio (add it under "Try out Voice → To → Add a verified tester") |
 | "permission off" | Twilio Voice Geo permissions → tick India |
-| `20003` | Wrong Account SID / Auth Token |
+| `20003` | Wrong Account SID / API key / secret |
 | `404` | Wrong link, or `/api/call` missing in URL |
