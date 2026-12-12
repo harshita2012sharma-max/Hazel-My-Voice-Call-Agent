@@ -257,3 +257,12 @@ body[data-state="listening"] .clay-btn.mic { animation: micPulse 1.2s ease-in-ou
 
 html, body { overflow-x: hidden; }
 .stage { overflow-x: clip; }
+
+/* calling screen wali Hazel bhi 3D: mota kinara + halka ghoomna */
+.calling-ring img {
+  filter: drop-shadow(-1.5px 1.5px 0 #8A5524) drop-shadow(-1.5px 1.5px 0 #6B3E1A) drop-shadow(-1.5px 1.5px 0 #5C3415)
+          drop-shadow(0 14px 12px rgba(0, 0, 0, .5));
+  animation: callTurn 4s ease-in-out infinite alternate;
+}
+@keyframes callTurn { from { transform: perspective(600px) rotateY(-14deg); } to { transform: perspective(600px) rotateY(14deg); } }
+@media (prefers-reduced-motion: reduce) { .calling-ring img { animation: none; } }
