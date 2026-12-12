@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   if (!transcript) return res.status(400).json({ error: 'input', message: 'Kuch suna nahi.' });
   if (!/\+05:30$/.test(nowIso)) return res.status(400).json({ error: 'input', message: 'nowIso galat hai.' });
 
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const request = {
     contents: [{ role: 'user', parts: [{ text: buildParsePrompt({ transcript, nowIso, contactNames }) }] }],
